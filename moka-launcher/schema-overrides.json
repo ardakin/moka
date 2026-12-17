@@ -1,0 +1,365 @@
+{
+  "upscaler": {
+    "page": "graphics",
+    "help": {
+      "tr": "Görüntüyü büyüten teknoloji: DLSS, FSR veya XeSS."
+    }
+  },
+  "upscaler_mode": {
+    "page": "graphics",
+    "help": {
+      "tr": "İç çözünürlük: Quality = %66.7, Ultra Quality = %77, Native = %100."
+    }
+  },
+  "rr_mode": {
+    "page": "graphics"
+  },
+  "rr_preset": {
+    "page": "graphics"
+  },
+  "upscaler_sharpening": {
+    "page": "graphics",
+    "help": {
+      "tr": "Keskinlik (LMB: NVIDIA NIS). 0 kapalı, 1 en keskin."
+    }
+  },
+  "frame_generation": {
+    "page": "graphics",
+    "help": {
+      "tr": "Kare üretimi: 2x, 3x, 4x. Her oyun karesine ek kareler üretir."
+    }
+  },
+  "frame_generator": {
+    "page": "graphics"
+  },
+  "texture_detail": {
+    "page": "graphics",
+    "help": {
+      "tr": "Doku kalitesi. 8 GB kartta sığıp sığmadığını VRAM sayfası gösterir."
+    }
+  },
+  "texture_bias": {
+    "page": "graphics"
+  },
+  "first_person": {
+    "page": "graphics"
+  },
+  "taa": {
+    "page": "graphics"
+  },
+  "motion_blur": {
+    "page": "graphics"
+  },
+  "motion_blur_limit": {
+    "page": "graphics"
+  },
+  "motion_blur_scale": {
+    "page": "graphics"
+  },
+  "gamma": {
+    "page": "graphics"
+  },
+  "exposure": {
+    "page": "graphics"
+  },
+  "overlay_style": {
+    "page": "graphics",
+    "help": {
+      "tr": "F10 menü stili: quick = pembe FPS sayacı (Moka varsayılanı), classic = tam menü."
+    }
+  },
+  "hud_scale": {
+    "page": "graphics"
+  },
+  "hud_placement": {
+    "page": "graphics"
+  },
+  "reflex2": {
+    "page": "graphics",
+    "help": {
+      "tr": "Reflex 2 Frame Warp. ngx = NVIDIA'nın kendi DLL'i (Moka varsayılanı, en akıcı)."
+    }
+  },
+  "frame_warp": {
+    "page": "graphics",
+    "help": {
+      "tr": "Eski Frame Warp anahtarı. Yazılırsa LMB taklit moduna döner; Moka bunu yazmaz."
+    }
+  },
+  "nv_smooth_motion": {
+    "page": "graphics",
+    "help": {
+      "tr": "NVIDIA Smooth Motion (sürücü profili)."
+    }
+  },
+  "mfg_unlocker": {
+    "page": "graphics",
+    "help": {
+      "tr": "Harici MFG unlocker. RTX 50 serisinde gerekmez."
+    }
+  },
+  "dlss_preset": {
+    "page": "graphics"
+  },
+  "aniso_16": {
+    "page": "graphics",
+    "help": {
+      "tr": "16x anizotropik filtre: uzaktaki ve eğik yollar daha net."
+    }
+  },
+  "hair_tile_shadows": {
+    "page": "graphics",
+    "help": {
+      "tr": "Saç gölgeleri."
+    }
+  },
+  "weather_fix": {
+    "page": "graphics",
+    "help": {
+      "tr": "Dinamik hava ve mevsim düzeltmesi."
+    }
+  },
+  "view_distance": {
+    "page": "graphics"
+  },
+  "rt_ultra": {
+    "page": "graphics"
+  },
+  "rt_experimental": {
+    "page": "graphics"
+  },
+  "lumasharpen": {
+    "page": "graphics"
+  },
+  "vibrance": {
+    "page": "graphics"
+  },
+  "depth_of_field": {
+    "page": "graphics"
+  },
+  "lens_flare": {
+    "page": "graphics"
+  },
+  "vignette": {
+    "page": "graphics"
+  },
+  "letterbox": {
+    "page": "graphics"
+  },
+  "dark_edges": {
+    "page": "graphics"
+  },
+  "hdr": {
+    "page": "graphics"
+  },
+  "hdr_auto": {
+    "page": "graphics"
+  },
+  "hdr_paper_white": {
+    "page": "graphics"
+  },
+  "hdr_max_nits": {
+    "page": "graphics"
+  },
+  "hdr_tonemap": {
+    "page": "graphics"
+  },
+  "frame_rate": {
+    "page": "performance",
+    "help": {
+      "tr": "FPS sınırı."
+    }
+  },
+  "reflex": {
+    "page": "performance",
+    "help": {
+      "tr": "NVIDIA Reflex gecikme azaltma."
+    }
+  },
+  "sync_interval": {
+    "page": "performance"
+  },
+  "desired_fps": {
+    "page": "performance"
+  },
+  "frame_pacing": {
+    "page": "performance"
+  },
+  "pacing_fps": {
+    "page": "performance"
+  },
+  "frame_cap": {
+    "page": "performance"
+  },
+  "cpu_cores": {
+    "page": "performance"
+  },
+  "compile_threads": {
+    "page": "performance"
+  },
+  "nv_low_latency": {
+    "page": "performance"
+  },
+  "nv_power": {
+    "page": "performance"
+  },
+  "nv_vsync": {
+    "page": "performance"
+  },
+  "vsync": {
+    "page": "performance"
+  },
+  "background_fps": {
+    "page": "performance"
+  },
+  "fg_target": {
+    "page": "performance"
+  },
+  "fg_min_fps": {
+    "page": "performance"
+  },
+  "antilag2": {
+    "page": "performance"
+  },
+  "precompile": {
+    "page": "performance"
+  },
+  "vram_limit": {
+    "page": "vram",
+    "help": {
+      "tr": "VRAM sınırı."
+    }
+  },
+  "nvapi_cvv": {
+    "page": "vram"
+  },
+  "card_budget": {
+    "page": "vram",
+    "help": {
+      "tr": "Moka'nın kullanabileceği VRAM (MB). Boş bırakılırsa otomatik."
+    }
+  },
+  "stream_budget": {
+    "page": "vram"
+  },
+  "kept_textures": {
+    "page": "vram"
+  },
+  "low_memory": {
+    "page": "vram",
+    "help": {
+      "tr": "Bellek modu: off = otomatik, on = az RAM."
+    }
+  },
+  "memory_saver": {
+    "page": "vram"
+  },
+  "vram_priority": {
+    "page": "vram"
+  },
+  "nv_shader_cache": {
+    "page": "vram"
+  },
+  "stream_pool_12g": {
+    "page": "vram"
+  },
+  "kbm_controls": {
+    "page": "controls"
+  },
+  "input_mix": {
+    "page": "controls"
+  },
+  "mixed_input": {
+    "page": "controls"
+  },
+  "mouse_confine": {
+    "page": "controls"
+  },
+  "pad_hides_cursor": {
+    "page": "controls"
+  },
+  "prompts": {
+    "page": "controls"
+  },
+  "vehicle_camera": {
+    "page": "controls"
+  },
+  "ds_triggers": {
+    "page": "controls"
+  },
+  "ds_haptics": {
+    "page": "controls"
+  },
+  "ds_haptics_gain": {
+    "page": "controls"
+  },
+  "ds_speaker": {
+    "page": "controls"
+  },
+  "ds_speaker_gain": {
+    "page": "controls"
+  },
+  "ds_police_radio": {
+    "page": "controls"
+  },
+  "ds_speed_limiter": {
+    "page": "controls"
+  },
+  "ds_full_power": {
+    "page": "controls"
+  },
+  "ds_trigger_rumble": {
+    "page": "controls"
+  },
+  "ds_trigger_strength": {
+    "page": "controls"
+  },
+  "ds_lightbar": {
+    "page": "controls"
+  },
+  "ds_touchpad": {
+    "page": "controls"
+  },
+  "ds_pad": {
+    "page": "controls"
+  },
+  "ds_ps5_drive": {
+    "page": "controls"
+  },
+  "ds_haptics_layers": {
+    "page": "controls"
+  },
+  "ds_haptics_band": {
+    "page": "controls"
+  },
+  "ds_lightbar_idle": {
+    "page": "controls"
+  },
+  "ds_create": {
+    "page": "controls"
+  },
+  "display_mode": {
+    "page": "system"
+  },
+  "borderless": {
+    "page": "system"
+  },
+  "monitor": {
+    "page": "system"
+  },
+  "resolution": {
+    "page": "system"
+  },
+  "launcher_language": {
+    "page": "system"
+  },
+  "language": {
+    "page": "system"
+  },
+  "updates": {
+    "page": "system"
+  },
+  "system_checks": {
+    "page": "system"
+  }
+}
