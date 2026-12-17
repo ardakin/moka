@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Icons: 16 px, 1.4 px stroke, single colour (currentColor), inline so they need no requests.
-// play, settings, folder, shaders, palette, search, refresh, download, upload, copy, console,
+// play, settings, folder, shaders, palette, search, refresh, download, upload, copy, revert, console,
 // winMin and winClose are taken from VODKA's launcher (skuza-oss/vodka, launcher/src/controls.ts);
 // graphics, performance, vram, controls, system and advanced are drawn here in the same style.
 
@@ -29,6 +29,7 @@ export const icons = {
   refresh: stroke('<path d="M13 8a5 5 0 1 1-1.3-3.4L13 6"/><path d="M13 2.8V6H9.8"/>'),
   download: stroke('<path d="M8 2.5v7.8M5 7.5 8 10.6l3-3.1M3 13h10"/>'),
   upload: stroke('<path d="M8 10.5V2.7M5 5.6 8 2.5l3 3.1M3 13h10"/>'),
+  revert: stroke('<path d="M4 5.5H10a3.5 3.5 0 1 1 0 7H6.5"/><path d="M6.2 3.2 3.8 5.5l2.4 2.3"/>'),
   copy: stroke('<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7A1.2 1.2 0 0 0 9.3 2.5H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/>'),
   winMin: stroke('<path d="M3.5 8.5h9"/>'),
   winClose: stroke('<path d="m4 4 8 8M12 4l-8 8"/>', 1.45),
@@ -39,6 +40,7 @@ export type IconName = keyof typeof icons
 /** The icon in front of each sidebar page. */
 export const NAV_ICONS: Record<string, IconName> = {
   play: 'play',
+  settings: 'advanced',
   graphics: 'graphics',
   performance: 'performance',
   vram: 'vram',

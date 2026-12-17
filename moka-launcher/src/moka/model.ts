@@ -146,6 +146,29 @@ export function controlFor(e: Entry): Control {
   return { kind: 'text' }
 }
 
+export type Picker = { kind: 'toggle' } | { kind: 'segment'; options: string[] }
+
+// Segment buttons only while the choices fit beside the label, as in VODKA's settings.
+const SEGMENT_MAX = 4
+const SEGMENT_CHARS = 24
+
+/** A dropdown that reads better as a switch or as segment buttons; null keeps the dropdown. */
+export function pickerFor(e: Entry): Picker | null {
+  const control = controlFor(e)
+  if (control.kind !== 'select') return null
+  const options = control.options.filter(o => o !== 'default')
+  if (options.length === 2 && options.includes('on') && options.includes('off')) return { kind: 'toggle' }
+  if (options.length >= 2 && options.length <= SEGMENT_MAX && options.join('').length <= SEGMENT_CHARS) {
+    return { kind: 'segment', options }
+  }
+  return null
+}
+
+/** How many settings of a section have a written value. */
+export function changedCount(schema: Entry[], page: PageId, written: (e: Entry) => boolean): number {
+  return schema.filter(e => placeOf(e)[0] === page && written(e)).length
+}
+
 /// What a typed value is stored as: "1.5" becomes "1.50" when the list is written that way.
 export function normalize(e: Entry, value: string): string {
   const v = value.trim()

@@ -284,3 +284,77 @@ code, .moka-log { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospa
 .moka-search-box { position: relative; display: flex; align-items: center; }
 .moka-search-box .moka-icon { position: absolute; inset-inline-start: 11px; color: var(--fg-subtle); pointer-events: none; }
 .moka-search-box .moka-search { padding-inline-start: 34px; }
+
+/* ---- Settings page: sections on the left, rows on the right (as VODKA's) ---- */
+.moka-settings { display: grid; grid-template-columns: 172px 1fr; gap: 22px; align-items: start; }
+.moka-sections { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+.moka-sections button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; background: none; border: 0; border-radius: 8px;
+  color: var(--fg-muted); text-align: start; cursor: pointer;
+}
+.moka-sections button:hover { background: var(--surface-hover); color: var(--fg); }
+.moka-sections button.active { background: var(--surface); color: var(--fg); font-weight: 700; }
+.moka-sections b, .moka-chip b { font-size: 12px; font-weight: 800; color: var(--fg); font-variant-numeric: tabular-nums; }
+.moka-settings-body { min-width: 0; }
+
+.moka-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; }
+.moka-toolbar .moka-profile { display: flex; align-items: center; gap: 8px; margin-inline-end: auto; font-weight: 600; }
+.moka-toolbar button.moka-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+}
+.moka-toolbar button.moka-chip.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.moka-toolbar button.moka-ghost { background: none; border-color: transparent; color: var(--fg-muted); }
+.moka-toolbar button.moka-ghost:hover { color: var(--fg); background: var(--surface-hover); }
+
+.moka-row-control { display: flex; align-items: center; gap: 6px; }
+.moka-revert {
+  display: inline-flex; padding: 6px; background: none; border: 0; border-radius: 6px;
+  color: var(--fg-subtle); cursor: pointer;
+}
+.moka-revert:hover { color: var(--accent); background: var(--surface-hover); }
+
+/* Segment buttons: the chosen value stands out; one not written yet (the default) is dimmer. */
+.moka-seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; }
+.moka-seg button {
+  padding: 5px 12px; background: none; border: 0; border-radius: 6px;
+  color: var(--fg-muted); cursor: pointer; font-weight: 600;
+}
+.moka-seg button:hover { color: var(--fg); }
+.moka-seg button.active { background: var(--fg); color: var(--bg); }
+.moka-seg button.active.implicit { background: var(--surface-hover); color: var(--fg); }
+
+.moka-toggle {
+  position: relative; width: 40px; height: 22px; padding: 0; flex: none;
+  background: var(--surface-hover); border: 1px solid var(--border-strong); border-radius: 99px; cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.moka-toggle i {
+  position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px;
+  background: var(--fg-muted); border-radius: 50%; transition: transform .15s ease, background-color .15s ease;
+}
+.moka-toggle.on { background: var(--accent); border-color: var(--accent); }
+.moka-toggle.on i { transform: translateX(18px); background: var(--accent-fg); }
+[dir="rtl"] .moka-toggle.on i { transform: translateX(-18px); }
+.moka-toggle.implicit { opacity: .8; }
+
+/* Approximate VRAM fit (VODKA's meter). */
+.moka-fit {
+  --fit: var(--ok);
+  display: grid; gap: 7px; padding: 4px 0 12px; margin-bottom: 4px;
+  border-bottom: 1px solid var(--border); font-size: 12px; color: var(--fg-muted); font-variant-numeric: tabular-nums;
+}
+.moka-fit.tight { --fit: var(--warn); }
+.moka-fit.over { --fit: var(--danger); }
+.moka-fit-summary, .moka-fit-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.moka-fit-summary { justify-content: space-between; }
+.moka-fit-summary strong { color: var(--fg); font-size: 13px; }
+.moka-fit-track { position: relative; display: flex; height: 8px; background: var(--surface-hover); border-radius: 4px; }
+.moka-fit-track::after { content: ""; position: absolute; inset-inline-start: var(--limit); inset-block: -3px; width: 2px; background: var(--fg); border-radius: 1px; }
+.moka-fit-track i, .moka-fit-legend span::before { background: color-mix(in srgb, var(--fit) var(--shade), var(--surface)); }
+.moka-fit-track i { border-inline-end: 1px solid var(--bg); border-radius: 2px; }
+.moka-fit-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.moka-fit-legend span::before { content: ""; width: 8px; height: 8px; border-radius: 2px; }
+.moka-fit-legend bdi { color: var(--fg); font-weight: 700; }
+.moka-fit-reason { color: var(--fit); }

@@ -18,6 +18,8 @@ import {
   valid,
   normalize,
   pageName,
+  pickerFor,
+  changedCount,
   vramSummary,
   type Entry,
   type Session,
@@ -30,6 +32,7 @@ import {
 import { SCALES, THEMES, pickScale, pickTheme } from './theme'
 import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
 import { NAV_ICONS, icons } from './icons'
+import { estimateFit } from './fit'
 
 const schema = schemaJson as Entry[]
 
@@ -94,7 +97,13 @@ const ui = {
   /** 'auto' follows the OS language; otherwise one of LANGS. */
   langChoice: localStorage.getItem('moka.lang') ?? 'auto',
   lang: pickLang(localStorage.getItem('moka.lang'), navigator.languages),
-  page: 'play' as 'play' | 'saves' | 'log' | 'look' | PageId,
+  page: 'play' as 'play' | 'settings' | 'saves' | 'log' | 'look',
+  /** The settings section shown on the Settings page. */
+  section: pickSection(localStorage.getItem('moka.section')),
+  /** Only the settings that have a written value. */
+  changedOnly: false,
+  /** The card's memory from nvidia-smi, for the approximate VRAM bar. */
+  gpuMb: null as number | null,
   theme: pickTheme(localStorage.getItem('moka.theme')),
   scale: pickScale(localStorage.getItem('moka.scale')),
   installDir: localStorage.getItem('moka.install') ?? '',
@@ -111,6 +120,10 @@ const ui = {
   checks: [] as { id: string; ok: boolean; text: string }[],
   backups: [] as { name: string; files: number; bytes: number }[],
   log: [] as string[],
+}
+
+function pickSection(stored: string | null): PageId {
+  return PAGES.some(p => p.id === stored) ? (stored as PageId) : 'graphics'
 }
 
 const tx = (key: Key, ...args: (string | number)[]) => t(ui.lang, key, ...args)
@@ -279,6 +292,19 @@ async function bannerAction(action: string) {
   render()
 }
 
+/** Every written setting of the section back to its default, one by one (a preset still asks once). */
+async function resetSection() {
+  for (const e of sectionEntries(ui.section)) {
+    if (currentValue(e) === null) continue
+    await edit(e, null)
+    if (ui.choice) return
+  }
+}
+
+function sectionEntries(section: PageId): Entry[] {
+  return rowsFor(schema, section, ui.lang).flatMap(g => g.entries)
+}
+
 let playing = false
 async function play() {
   // One launch at a time: a second click before larp.exe shows up would start a second game.
@@ -338,6 +364,18 @@ function controlHtml(e: Entry): string {
   const value = currentValue(e)
   const id = `${e.file}:${e.key}`
   const control = controlFor(e)
+  const picker = pickerFor(e)
+  const shown = value ?? e.default
+  if (picker?.kind === 'toggle') {
+    const on = shown === 'on'
+    return `<button class="moka-toggle${on ? ' on' : ''}${value === null ? ' implicit' : ''}" role="switch" aria-checked="${on}"
+      aria-label="${esc(labelFor(e, ui.lang))}" data-set="${esc(id)}" data-value="${on ? 'off' : 'on'}"><i></i></button>`
+  }
+  if (picker?.kind === 'segment') {
+    return `<div class="moka-seg" role="group">${picker.options
+      .map(o => `<button class="${o === shown ? (value === null ? 'active implicit' : 'active') : ''}" data-set="${esc(id)}" data-value="${esc(o)}">${esc(o)}</button>`)
+      .join('')}</div>`
+  }
   if (control.kind === 'select') {
     const options = control.options
       .map(o => `<option value="${esc(o)}"${o === value ? ' selected' : ''}>${esc(o)}</option>`)
@@ -367,7 +405,7 @@ function rowHtml(e: Entry): string {
       <div class="moka-row-help">${esc(helpFor(e, ui.lang))}</div>
       <code class="moka-row-key">${e.file === 'options' ? 'options.ini' : `settings.ini [${esc(e.section ?? '')}]`} · ${esc(e.key)}</code>
     </div>
-    <div class="moka-row-control">${controlHtml(e)}</div>
+    <div class="moka-row-control">${controlHtml(e)}${currentValue(e) === null ? '' : `<button class="moka-revert" data-reset="${esc(`${e.file}:${e.key}`)}" title="${esc(tx('resetRow'))}" aria-label="${esc(tx('resetRow'))}">${icons.revert}</button>`}</div>
   </div>`
 }
 
@@ -377,13 +415,17 @@ function profileBarHtml(): string {
   const choices = profileChoices(view.store, view.presets, ui.lang)
     .map(c => `<option value="${esc(c.value)}"${c.selected ? ' selected' : ''}>${esc(c.label)}</option>`)
     .join('')
-  const b = banner(view.store, view.presets, ui.lang)
-  const bannerHtml = b
+  return `<label class="moka-profile">${tx('profile')} <select data-profile>${choices}</select></label>`
+}
+
+function bannerHtml(): string {
+  const view = ui.view
+  const b = view && banner(view.store, view.presets, ui.lang)
+  return b
     ? `<div class="moka-banner"><span>${esc(b.text)}</span>${b.actions
         .map(a => `<button data-banner="${a}">${tx(a as 'back' | 'copy' | 'saveAs')}</button>`)
         .join('')}</div>`
     : ''
-  return `<div class="moka-profile"><label>${tx('profile')} <select data-profile>${choices}</select></label></div>${bannerHtml}`
 }
 
 function sessionHtml(): string {
@@ -490,9 +532,62 @@ function pageHtml(): string {
   if (ui.page === 'saves') return ui.install ? savesHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (ui.page === 'log') return ui.install ? logHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (!ui.view) return `<p class="moka-hint">${tx('setupHint')}</p>`
-  return (ui.page === 'vram' ? sessionHtml() : '') + rowsFor(schema, ui.page, ui.lang)
-    .map(g => `<h3 class="moka-group">${esc(g.title)}</h3>${g.entries.map(rowHtml).join('')}`)
+  return settingsHtml()
+}
+
+const written = (e: Entry) => currentValue(e) !== null
+
+function settingsHtml(): string {
+  const sections = PAGES.map(p => {
+    const n = changedCount(schema, p.id, written)
+    return `<button class="${p.id === ui.section ? 'active' : ''}" data-section="${p.id}"><span>${esc(pageName(p.id, ui.lang))}</span>${n ? `<b>${n}</b>` : ''}</button>`
+  }).join('')
+  const total = schema.filter(written).length
+  const groups = rowsFor(schema, ui.section, ui.lang)
+    .map(g => ({ ...g, entries: ui.changedOnly ? g.entries.filter(written) : g.entries }))
+    .filter(g => g.entries.length)
+  const rows = groups.length
+    ? groups.map(g => `<h3 class="moka-group">${esc(g.title)}</h3>${g.entries.map(rowHtml).join('')}`).join('')
+    : `<p class="moka-hint">${tx('none')}</p>`
+  const fit = ui.section === 'graphics' || ui.section === 'vram' ? fitHtml() : ''
+  return `<div class="moka-settings">
+    <aside class="moka-sections">${sections}</aside>
+    <div class="moka-settings-body">
+      <div class="moka-toolbar">${profileBarHtml()}
+        <button class="moka-chip${ui.changedOnly ? ' on' : ''}" data-act="changed-only" aria-pressed="${ui.changedOnly}">${tx('changed')} <b>${total}</b></button>
+        <button class="moka-ghost" data-act="reset-section">${icons.revert}${tx('resetSection')}</button>
+      </div>
+      ${bannerHtml()}${fit}${ui.section === 'vram' ? sessionHtml() : ''}${rows}
+    </div>
+  </div>`
+}
+
+function gb(n: number): string {
+  return n.toLocaleString(ui.lang, { maximumFractionDigits: 2 })
+}
+
+function fitHtml(): string {
+  const valueOf = (file: 'options' | 'settings', key: string) => {
+    const e = schema.find(x => x.file === file && x.key === key)
+    return (e && currentValue(e)) ?? e?.default ?? 'default'
+  }
+  const fit = estimateFit(valueOf, ui.gpuMb, ui.session?.budget_mb ?? null)
+  if (!fit || !ui.gpuMb) return ''
+  const scale = Math.max(fit.estimated_gb, ui.gpuMb / 1024)
+  const pct = (n: number) => (100 * n / scale).toFixed(2)
+  const shades = [78, 48, 100, 59, 90, 52, 100]
+  const parts = fit.segments.map((s, i) => `<i style="width:${pct(s.gb)}%;--shade:${shades[i]}%"></i>`).join('')
+  const legend = fit.segments
+    .map((s, i) => `<span style="--shade:${shades[i]}%">${esc(tx(`fit.${s.id}` as Key))} <bdi>${gb(s.gb)}</bdi></span>`)
     .join('')
+  const reason = fit.verdict === 'over' ? tx('fitOver', gb(fit.budget_gb))
+    : fit.verdict === 'tight' ? tx('fitHeadroom', gb(fit.headroom_gb)) : ''
+  return `<div class="moka-fit ${fit.verdict}">
+    <div class="moka-fit-summary"><strong>${tx('fitTitle')}</strong><span>${tx('fitUsable', gb(fit.estimated_gb), gb(fit.budget_gb))}</span></div>
+    <div class="moka-fit-track" style="--limit:${pct(fit.budget_gb)}%">${parts}</div>
+    <div class="moka-fit-legend">${legend}</div>
+    ${reason ? `<div class="moka-fit-reason">${esc(reason)}</div>` : ''}
+  </div>`
 }
 
 function choiceHtml(): string {
@@ -520,7 +615,7 @@ function render() {
 function navHtml(): string {
   return [
     { id: 'play', name: tx('play') },
-    ...PAGES.map(p => ({ id: p.id, name: pageName(p.id, ui.lang) })),
+    { id: 'settings', name: tx('settings') },
     { id: 'saves', name: tx('saves') },
     { id: 'log', name: tx('logPage') },
     { id: 'look', name: tx('look') },
@@ -560,8 +655,7 @@ function draw() {
   const main = app.querySelector<HTMLElement>('.moka-main')!
   const scroll = main.scrollTop
   const focused = (document.activeElement as HTMLElement | null)?.dataset?.edit
-  const settingsPage = !['play', 'saves', 'log', 'look'].includes(ui.page)
-  main.innerHTML = `${settingsPage || ui.query ? profileBarHtml() : ''}
+  main.innerHTML = `${ui.query ? `<div class="moka-toolbar">${profileBarHtml()}</div>${bannerHtml()}` : ''}
       ${ui.notice ? `<p class="moka-notice">${esc(ui.notice)}</p>` : ''}
       ${pageHtml()}`
   main.scrollTop = scroll
@@ -587,11 +681,26 @@ document.addEventListener('click', event => {
     ui.page = page as typeof ui.page
     ui.query = ''
     render()
-    if (page === 'vram' || page === 'play') void Promise.all([loadSession(), loadChecks()]).then(render)
+    if (page === 'settings' || page === 'play') void Promise.all([loadSession(), loadChecks()]).then(render)
     if (page === 'saves') void loadBackups().then(render)
     if (page === 'log') void loadLog().then(render)
   }
 
+  if (target.dataset.section) {
+    ui.section = pickSection(target.dataset.section)
+    localStorage.setItem('moka.section', ui.section)
+    document.querySelector('.moka-main')?.scrollTo(0, 0)
+    render()
+  }
+  if (target.dataset.set || target.dataset.reset) {
+    const entry = entryOf(target, target.dataset.set ?? target.dataset.reset)
+    if (entry) void edit(entry, target.dataset.set ? target.dataset.value ?? null : null)
+  }
+  if (act === 'changed-only') {
+    ui.changedOnly = !ui.changedOnly
+    render()
+  }
+  if (act === 'reset-section') void resetSection()
   if (target.dataset.themePick) {
     ui.theme = pickTheme(target.dataset.themePick)
     localStorage.setItem('moka.theme', ui.theme)
@@ -632,8 +741,8 @@ document.addEventListener('change', event => {
   void edit(entry, value)
 })
 
-function entryOf(el: HTMLElement): Entry | undefined {
-  const [file, key] = (el.dataset.edit ?? '').split(':')
+function entryOf(el: HTMLElement, id = el.dataset.edit): Entry | undefined {
+  const [file, key] = (id ?? '').split(':')
   return schema.find(e => e.file === file && e.key === key)
 }
 
@@ -661,6 +770,7 @@ export async function boot() {
     ui.installDir = own
     ui.ownInstall = true
   }
+  ui.gpuMb = await invoke<number | null>('moka_gpu_vram_mb').catch(() => null)
   await loadInstall()
   render()
 }
