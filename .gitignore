@@ -1,3 +1,8 @@
 /target
 **/*.rs.bk
 
+.superpowers/
+moka-launcher/node_modules/
+moka-launcher/.pnpm-store/
+moka-launcher/dist/
+moka-launcher/src-tauri/target/
