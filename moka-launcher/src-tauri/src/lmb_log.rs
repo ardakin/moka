@@ -76,6 +76,22 @@ pub fn session(text: &str) -> Session {
     }
 }
 
+/// The last `n` lines, colours removed, for the log view.
+pub fn tail(text: &str, n: usize) -> Vec<String> {
+    let clean = strip_ansi(text);
+    let lines: Vec<&str> = clean.lines().map(|l| l.trim_end()).filter(|l| !l.is_empty()).collect();
+    lines[lines.len().saturating_sub(n)..].iter().map(|l| (*l).to_owned()).collect()
+}
+
+#[tauri::command]
+pub fn moka_log_tail(install_dir: std::path::PathBuf) -> std::result::Result<Vec<String>, String> {
+    match std::fs::read(install_dir.join("logs").join("play.log.err")) {
+        Ok(bytes) => Ok(tail(&String::from_utf8_lossy(&bytes), 400)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
 /// The last session's play.log.err, read as text even when it holds stray bytes.
 pub fn read_session(install: &Path) -> std::io::Result<Session> {
     let bytes = std::fs::read(install.join("logs").join("play.log.err"))?;
@@ -130,6 +146,16 @@ mod tests {
         let only_error = format!("{FPS}\n\x1b[31mERROR\x1b[0m larp_gpu::device: device removed\n");
         assert_eq!(last_error(&only_error).as_deref(), Some("larp_gpu::device: device removed"));
         assert_eq!(last_error(&format!("{FPS}\n{VRAM}\n")), None);
+    }
+
+    #[test]
+    fn tail_keeps_last_lines_without_colours() {
+        let text = format!("{VRAM}\n{FPS}\r\n{INTERVAL}\n");
+        let lines = tail(&text, 2);
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].contains("30.0 fps") && !lines[0].contains('\x1b'));
+        assert!(lines[1].contains("frame interval"));
+        assert_eq!(tail("", 5), Vec::<String>::new());
     }
 
     #[test]

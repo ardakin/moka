@@ -48,7 +48,7 @@ type ShaderEvent =
 
 const ui = {
   lang: (localStorage.getItem('moka.lang') as Lang | null) ?? (navigator.language.startsWith('tr') ? 'tr' : 'en'),
-  page: 'play' as 'play' | PageId,
+  page: 'play' as 'play' | 'saves' | 'log' | PageId,
   installDir: localStorage.getItem('moka.install') ?? '',
   install: null as Install | null,
   installError: '',
@@ -58,6 +58,9 @@ const ui = {
   shaders: { running: false, done: 0, total: 0, text: '' },
   choice: null as { entry: Entry; value: string | null } | null,
   session: null as Session | null,
+  checks: [] as { id: string; ok: boolean; text: string }[],
+  backups: [] as { name: string; files: number; bytes: number }[],
+  log: [] as string[],
 }
 
 const T = {
@@ -103,6 +106,22 @@ const T = {
   profile: { tr: 'Profil', en: 'Profile' },
   lastSession: { tr: 'Son oturum', en: 'Last session' },
   crashed: { tr: 'Son oturumdaki son hata', en: 'Last error in the last session' },
+  saves: { tr: 'Kayıtlar', en: 'Saves' },
+  logPage: { tr: 'Log', en: 'Log' },
+  checks: { tr: 'PC kontrolleri', en: 'PC checks' },
+  backupNow: { tr: 'Şimdi yedekle', en: 'Back up now' },
+  restore: { tr: 'Geri yükle', en: 'Restore' },
+  noBackups: { tr: 'Henüz yedek yok.', en: 'No backups yet.' },
+  savesHint: {
+    tr: 'Kayıtlar LMB klasöründe data\\7952987A\\saves içinde. Yedekler save-backups klasörüne gider. Geri yüklemeden önce mevcut kayıtlar da yedeklenir.',
+    en: 'Saves live in data\\7952987A\\saves in the LMB folder. Backups go to save-backups. A restore first backs up the current saves.',
+  },
+  restoreConfirm: {
+    tr: 'Kayıtlar bu yedekle değiştirilecek (mevcut kayıtlar önce yedeklenir). Oyun kapalı olmalı. Devam edilsin mi?',
+    en: 'Your saves will be replaced by this backup (the current saves are backed up first). The game must be closed. Continue?',
+  },
+  refresh: { tr: 'Yenile', en: 'Refresh' },
+  logHint: { tr: 'logs\\play.log.err, son 400 satır', en: 'logs\\play.log.err, last 400 lines' },
 }
 const tx = (key: keyof typeof T) => T[key][ui.lang]
 
@@ -131,9 +150,40 @@ async function loadInstall() {
     ui.installError = ''
     ui.view = await call<View>('profiles_get', { installDir: ui.installDir })
     await loadSession()
+    await loadChecks()
   } catch (error) {
     ui.installError = errorText(error)
   }
+}
+
+async function loadChecks() {
+  if (!ui.installDir) return
+  ui.checks = await invoke<typeof ui.checks>('moka_pc_checks', { installDir: ui.installDir }).catch(() => [])
+}
+
+async function loadBackups() {
+  if (!ui.installDir) return
+  ui.backups = (await call<typeof ui.backups>('moka_saves_list', { installDir: ui.installDir })) ?? []
+}
+
+async function loadLog() {
+  if (!ui.installDir) return
+  ui.log = (await call<string[]>('moka_log_tail', { installDir: ui.installDir })) ?? []
+}
+
+async function backupNow() {
+  const made = await call<{ name: string }>('moka_saves_backup', { installDir: ui.installDir })
+  if (made) ui.notice = `✓ ${made.name}`
+  await loadBackups()
+  render()
+}
+
+async function restoreBackup(name: string) {
+  if (!window.confirm(`${tx('restoreConfirm')}\n\n${name}`)) return
+  const done = await call<null>('moka_saves_restore', { installDir: ui.installDir, name })
+  if (done !== null || !ui.notice) ui.notice = `✓ ${tx('restore')}: ${name}`
+  await loadBackups()
+  render()
 }
 
 async function loadSession() {
@@ -318,6 +368,33 @@ function sessionHtml(): string {
     <p>${esc(v.text)}</p>${v.detail ? `<p class="moka-hint">${esc(v.detail)}</p>` : ''}</section>`
 }
 
+function checksHtml(): string {
+  if (!ui.checks.length) return ''
+  const rows = ui.checks
+    .map(c => `<li class="${c.ok ? 'moka-ok' : 'moka-warn'}">${c.ok ? '✓' : '!'} ${esc(c.text)}</li>`)
+    .join('')
+  return `<section class="moka-card"><h3>${tx('checks')}</h3><ul class="moka-checks">${rows}</ul></section>`
+}
+
+function savesHtml(): string {
+  const mb = (bytes: number) => (bytes / 1048576).toFixed(1)
+  const rows = ui.backups.length
+    ? ui.backups
+        .map(b => `<div class="moka-row"><div class="moka-row-text"><div class="moka-row-label">${esc(b.name)}</div>
+          <div class="moka-row-help">${b.files} · ${mb(b.bytes)} MB</div></div>
+          <button data-restore="${esc(b.name)}">${tx('restore')}</button></div>`)
+        .join('')
+    : `<p class="moka-hint">${tx('noBackups')}</p>`
+  return `<section class="moka-card"><h3>${tx('saves')}</h3><p class="moka-hint">${tx('savesHint')}</p>
+    <div class="moka-actions"><button data-act="backup">${tx('backupNow')}</button></div></section>${rows}`
+}
+
+function logHtml(): string {
+  return `<section class="moka-card"><h3>${tx('logPage')}</h3><p class="moka-hint">${tx('logHint')}</p>
+    <div class="moka-actions"><button data-act="log-refresh">${tx('refresh')}</button></div></section>
+    <pre class="moka-log">${esc(ui.log.join('\n'))}</pre>`
+}
+
 function crashHtml(): string {
   const error = ui.session?.last_error
   return error ? `<section class="moka-card moka-tone-warn"><h3>${tx('crashed')}</h3><code>${esc(error)}</code></section>` : ''
@@ -345,6 +422,7 @@ function playHtml(): string {
       </div>
       ${s.running || s.text ? `<div class="moka-progress"><div style="width:${pct}%"></div></div><p class="moka-hint">${s.total ? `${s.done} / ${s.total} (${pct}%)` : ''} ${esc(s.text)}</p>` : ''}
     </section>` : ''}
+    ${checksHtml()}
     ${crashHtml()}
     <button class="moka-play" data-act="play" ${ready ? '' : 'disabled'}>${tx('play')}</button>`
 }
@@ -355,6 +433,8 @@ function pageHtml(): string {
     return `<h2>${tx('results')}</h2>${found.length ? found.map(rowHtml).join('') : `<p class="moka-hint">${tx('none')}</p>`}`
   }
   if (ui.page === 'play') return playHtml()
+  if (ui.page === 'saves') return ui.install ? savesHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
+  if (ui.page === 'log') return ui.install ? logHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (!ui.view) return `<p class="moka-hint">${tx('setupHint')}</p>`
   return (ui.page === 'vram' ? sessionHtml() : '') + rowsFor(schema, ui.page, ui.lang)
     .map(g => `<h3 class="moka-group">${esc(g.title)}</h3>${g.entries.map(rowHtml).join('')}`)
@@ -378,7 +458,12 @@ function choiceHtml(): string {
 
 function render() {
   const app = document.getElementById('app')!
-  const nav = [{ id: 'play', tr: T.play.tr, en: T.play.en }, ...PAGES]
+  const nav = [
+    { id: 'play', tr: T.play.tr, en: T.play.en },
+    ...PAGES,
+    { id: 'saves', tr: T.saves.tr, en: T.saves.en },
+    { id: 'log', tr: T.logPage.tr, en: T.logPage.en },
+  ]
     .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${p[ui.lang]}</button>`)
     .join('')
   const scroll = document.querySelector('.moka-main')?.scrollTop ?? 0
@@ -415,7 +500,9 @@ document.addEventListener('click', event => {
     ui.page = page as typeof ui.page
     ui.query = ''
     render()
-    if (page === 'vram' || page === 'play') void loadSession().then(render)
+    if (page === 'vram' || page === 'play') void Promise.all([loadSession(), loadChecks()]).then(render)
+    if (page === 'saves') void loadBackups().then(render)
+    if (page === 'log') void loadLog().then(render)
   }
   if (target.hasAttribute('data-lang')) {
     ui.lang = ui.lang === 'tr' ? 'en' : 'tr'
@@ -428,6 +515,9 @@ document.addEventListener('click', event => {
   if (act === 'pick-install') void pickInstall()
   if (act === 'pick-game') void pickGame()
   if (act === 'play') void play()
+  if (act === 'backup') void backupNow()
+  if (act === 'log-refresh') void loadLog().then(render)
+  if (target.dataset.restore) void restoreBackup(target.dataset.restore)
   if (act === 'shaders-essential') void prepareShaders('essential')
   if (act === 'shaders-full') void prepareShaders('full')
 })

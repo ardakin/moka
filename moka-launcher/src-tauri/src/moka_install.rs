@@ -53,10 +53,6 @@ pub fn set_game_dir(install: &Path, game: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn saves_root(install: &Install) -> PathBuf {
-    install.data.join("saves")
-}
-
 #[tauri::command]
 pub fn moka_inspect_install(install_dir: PathBuf) -> std::result::Result<Install, String> {
     inspect_install(&install_dir).map_err(|error| format!("{error:#}"))
@@ -121,13 +117,5 @@ mod tests {
         fs::write(game.path().join(GAME_EXE), b"").unwrap();
         set_game_dir(dir.path(), game.path()).unwrap();
         assert_eq!(inspect_install(dir.path()).unwrap().game_dir.as_deref(), Some(game.path()));
-    }
-
-    #[test]
-    fn saves_root_under_data() {
-        let dir = tempfile::tempdir().unwrap();
-        lmb(dir.path());
-        let install = inspect_install(dir.path()).unwrap();
-        assert_eq!(saves_root(&install), dir.path().join("data").join("7952987A").join("saves"));
     }
 }

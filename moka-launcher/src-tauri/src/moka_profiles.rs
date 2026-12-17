@@ -295,6 +295,9 @@ pub fn profiles_copy(install_dir: PathBuf, id: String, confirmed: bool) -> std::
 
 #[tauri::command]
 pub fn profiles_edit(install_dir: PathBuf, key: SettingKey, value: Option<String>) -> std::result::Result<View, String> {
+    if let (SettingKey::Settings(k), Some(v)) = (&key, &value) {
+        lmb_ini::check_setting(k, v).map_err(|error| format!("{error:#}"))?;
+    }
     ipc(change(&install_dir, |s, _| Ok(Some(s.edit(key, value)))))
 }
 
@@ -383,6 +386,18 @@ mod tests {
         assert_eq!(s.edit(SettingKey::Settings("frame_rate".into()), Some("60".into())), EditOutcome::Applied);
         assert_eq!(s.active_values(&presets).settings["frame_rate"].as_deref(), Some("60"));
         assert_eq!(s.custom.settings["frame_rate"].as_deref(), Some("30"));
+    }
+
+    #[test]
+    fn edit_command_rejects_bad_settings_value() {
+        let dir = tempfile::tempdir().unwrap();
+        let bad = profiles_edit(dir.path().into(), SettingKey::Settings("upscaler_mode".into()), Some("silly".into()));
+        assert!(bad.is_err());
+        let unknown = profiles_edit(dir.path().into(), SettingKey::Settings("zz_nope".into()), Some("1".into()));
+        assert!(unknown.is_err());
+        assert!(!store_path(dir.path()).exists());
+        let ok = profiles_edit(dir.path().into(), SettingKey::Settings("upscaler_mode".into()), Some("quality".into()));
+        assert_eq!(ok.unwrap().values.settings["upscaler_mode"].as_deref(), Some("quality"));
     }
 
     #[test]

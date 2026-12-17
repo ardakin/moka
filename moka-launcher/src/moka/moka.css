@@ -160,3 +160,24 @@ button:disabled { opacity: .45; cursor: default; }
 .moka-tone-ok { border-color: var(--ok); }
 .moka-tone-warn { border-color: var(--warn); }
 .moka-tone-warn code { white-space: pre-wrap; color: var(--warn); }
+.moka-checks { list-style: none; margin: 0; padding: 0; }
+.moka-checks li { padding: 3px 0; }
+.moka-ok { color: var(--ok); }
+.moka-warn { color: var(--warn); }
+.moka-row button[data-restore] {
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.moka-log {
+  max-height: 60vh;
+  overflow: auto;
+  padding: 12px;
+  font: 11px/1.4 ui-monospace, Consolas, monospace;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  white-space: pre-wrap;
+}

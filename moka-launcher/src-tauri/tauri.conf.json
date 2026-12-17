@@ -12,7 +12,7 @@
   "app": {
     "windows": [{
       "label": "main",
-      "create": false,
+      "create": true,
       "title": "Moka",
       "decorations": false,
       "width": 1040,

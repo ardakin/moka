@@ -86,6 +86,7 @@ impl IniDoc {
         (begin..end).find(|&i| key_value(&self.lines[i]).is_some_and(|(k, _)| k == key))
     }
 
+    #[cfg(test)]
     pub fn get(&self, section: Option<&str>, key: &str) -> Option<&str> {
         let i = self.find(section, key)?;
         key_value(&self.lines[i]).map(|(_, value)| value)
@@ -182,38 +183,26 @@ pub fn settings_layout() -> Vec<(String, String)> {
 }
 
 /// The settings.ini section the schema gives a key.
+#[cfg(test)]
 pub fn settings_section(key: &str) -> Option<String> {
     settings_schema().into_iter().find(|e| e.key == key).and_then(|e| e.section)
 }
 
-pub fn load_settings(path: &Path) -> Result<Values> {
-    Ok(values(&read(path)?))
-}
-
-/// Checks every change against the schema first: nothing is written if one is wrong.
-pub fn save_settings(path: &Path, changes: &Values) -> Result<Values> {
+/// Whether a settings.ini key may take this value, by the schema.
+pub fn check_setting(key: &str, value: &str) -> Result<()> {
     let schema = settings_schema();
-    let mut doc = read(path)?;
-    let before = doc.clone();
-    for (key, value) in changes {
-        let entry = schema
-            .iter()
-            .find(|e| &e.key == key)
-            .with_context(|| format!("Unknown setting {key}"))?;
-        if let Some(list) = &entry.values {
-            anyhow::ensure!(list.iter().any(|v| v == value), "Invalid value for {key}: {value}");
-        }
-        if let Some((low, high)) = entry.range {
-            let ok = value == "default"
-                || value.parse::<f64>().is_ok_and(|n| (low..=high).contains(&n));
-            anyhow::ensure!(ok, "{key} must be default or {low} to {high}: {value}");
-        }
-        doc.set(entry.section.as_deref(), key, Some(value));
+    let entry = schema
+        .iter()
+        .find(|e| e.key == key)
+        .with_context(|| format!("Unknown setting {key}"))?;
+    if let Some(list) = &entry.values {
+        anyhow::ensure!(list.iter().any(|v| v == value), "Invalid value for {key}: {value}");
     }
-    if doc != before {
-        write(path, &doc)?;
+    if let Some((low, high)) = entry.range {
+        let ok = value == "default" || value.parse::<f64>().is_ok_and(|n| (low..=high).contains(&n));
+        anyhow::ensure!(ok, "{key} must be default or {low} to {high}: {value}");
     }
-    Ok(values(&doc))
+    Ok(())
 }
 
 #[cfg(test)]
@@ -306,27 +295,13 @@ mod tests {
     }
 
     #[test]
-    fn save_puts_new_key_in_its_schema_section() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("settings.ini");
-        std::fs::write(&path, "[picture]\nframe_rate = 30\n").unwrap();
-        let changes = [("reflex".to_owned(), "boost".to_owned()), ("lod_scale".to_owned(), "1.5".to_owned())].into();
-        let saved = save_settings(&path, &changes).unwrap();
-        assert_eq!(saved.get("reflex").map(String::as_str), Some("boost"));
-        let text = std::fs::read_to_string(&path).unwrap();
-        assert_eq!(text, "[picture]\nframe_rate = 30\nreflex = boost\n\n[untested]\nlod_scale = 1.5\n");
-    }
-
-    #[test]
-    fn save_rejects_unknown_key_and_bad_value() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("settings.ini");
-        let bad_key = [("zz_nope".to_owned(), "1".to_owned())].into();
-        assert!(save_settings(&path, &bad_key).is_err());
-        let bad_value = [("upscaler_mode".to_owned(), "silly".to_owned())].into();
-        assert!(save_settings(&path, &bad_value).is_err());
-        let out_of_range = [("gamma".to_owned(), "31".to_owned())].into();
-        assert!(save_settings(&path, &out_of_range).is_err());
-        assert!(!path.exists());
+    fn check_setting_follows_schema() {
+        assert!(check_setting("reflex", "boost").is_ok());
+        assert!(check_setting("lod_scale", "1.5").is_ok());
+        assert!(check_setting("zz_nope", "1").is_err());
+        assert!(check_setting("upscaler_mode", "silly").is_err());
+        assert!(check_setting("gamma", "31").is_err());
+        assert!(check_setting("gamma", "default").is_ok());
+        assert_eq!(settings_section("lod_scale").as_deref(), Some("untested"));
     }
 }
