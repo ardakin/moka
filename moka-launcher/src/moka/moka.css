@@ -28,6 +28,9 @@
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
 /* Body text: Plus Jakarta Sans; scripts it lacks (CJK, Arabic, Cyrillic) fall back to Segoe UI Variable. */
 body { font: 500 14px/1.45 'Plus Jakarta Sans', 'Segoe UI Variable Text', system-ui, sans-serif; overflow: hidden; }
+/* An app, not a page: nothing selects on drag or Ctrl+A but what you type into and the log page. */
+body { -webkit-user-select: none; user-select: none; cursor: default; }
+input, textarea, .moka-log { -webkit-user-select: text; user-select: text; cursor: auto; }
 button, input, select { font: inherit; color: inherit; }
 
 .moka {
