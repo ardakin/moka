@@ -14,6 +14,8 @@ Oyun dosyaları pakete dahil değildir: kendi yasal kopyanız gerekir.
 
 LMB'den geliyorsanız kayıtlarınızı `data\7952987A\saves` klasörüne kopyalayın. **Kayıtlar** sayfası yedek alır ve geri yükler.
 
+**Güncelleme:** yeni sürümü ayrı bir klasöre açın ve eski klasörden `moka-launcher.json`, `game-dir.txt` ile `data` klasörünü kopyalayın. Zip'i eski klasörün üstüne açarsanız `options.ini` varsayılanlara döner.
+
 ## Ayarlar
 
 - Hazır profiller (Series S, Series X, ...) **Custom** ayarlarınızı silmez: bir hazır profili denersiniz, sonra Custom'a dönersiniz.
@@ -37,6 +39,8 @@ No game files are included: you need your own legal copy.
 5. Press **Play**.
 
 Coming from LMB? Copy your saves into `data\7952987A\saves`. The **Saves** page backs them up and restores them.
+
+**Updating:** extract the new version to its own folder and copy `moka-launcher.json`, `game-dir.txt` and the `data` folder from the old one. Extracting over the old folder resets `options.ini` to the defaults.
 
 ## Settings
 

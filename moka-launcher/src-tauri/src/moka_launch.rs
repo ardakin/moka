@@ -1,6 +1,6 @@
 // Moka: Play. Writes the active profile into LMB's options.ini and settings.ini,
 // then starts the engine the way LMB's own .cmd files do: bin\launch.ps1.
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 
 use crate::lmb_ini;
@@ -56,10 +56,8 @@ pub fn apply(install: &Path, values: &Values) -> Result<()> {
     }
     let mut settings = lmb_ini::read(&settings_path(install))?;
     let before = settings.clone();
+    // Keys outside the schema are skipped: Moka does not know their section or values.
     let layout = lmb_ini::settings_layout();
-    if let Some(key) = values.settings.keys().find(|k| !layout.iter().any(|(known, _)| known == *k)) {
-        bail!("Unknown setting {key}");
-    }
     // Template order, so a new settings.ini has its sections as LMB lays them out.
     for (key, section) in &layout {
         if let Some(value) = values.settings.get(key) {
@@ -110,13 +108,21 @@ pub fn play_store(
     presets: &crate::moka_profiles::Presets,
     host: &mut dyn Host,
 ) -> Result<()> {
-    if let Some(applied) = store.applied.clone() {
-        store.absorb(&on_disk(install)?, &applied);
+    if store.applied.is_some() {
+        store.absorb(&on_disk(install)?);
     }
     let values = store.active_values(presets);
     play(install, &values, host)?;
-    store.applied = Some(on_disk(install)?);
+    // The baseline is what Moka wrote, not a read racing launch.ps1's own rewrites.
+    store.mark_applied(&values);
     Ok(())
+}
+
+/// Before Play: the install and the game folder it names must both be real.
+pub fn preflight(install: &Path) -> Result<()> {
+    let found = crate::moka_install::inspect_install(install)?;
+    let game = found.game_dir.context("No game folder chosen yet: pick the game's folder")?;
+    crate::moka_install::check_game_dir(&game)
 }
 
 /// The real machine: tasklist for the running check, powershell for the start.
@@ -169,6 +175,7 @@ impl Host for System {
 #[tauri::command]
 pub fn moka_play(install_dir: PathBuf) -> std::result::Result<(), String> {
     let run = || -> Result<()> {
+        preflight(&install_dir)?;
         let mut store = crate::moka_profiles::load(&install_dir)?;
         let presets = crate::moka_profiles::builtin_presets();
         play_store(&install_dir, &mut store, &presets, &mut System)?;
@@ -280,6 +287,33 @@ mod tests {
     #[test]
     fn game_processes_match_lmb_exes() {
         assert_eq!(GAME_PROCESSES, ["larp.exe", "larp-znver5.exe"]);
+    }
+
+    #[test]
+    fn apply_skips_settings_keys_moka_cannot_write() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut v = values();
+        v.settings.insert("ray_reconstruction".into(), Some("on".into()));
+        apply(dir.path(), &v).unwrap();
+        let settings = std::fs::read_to_string(settings_path(dir.path())).unwrap();
+        assert!(settings.contains("overlay_style = quick"));
+        assert!(!settings.contains("ray_reconstruction"));
+        assert!(std::fs::read_to_string(options_path(dir.path())).unwrap().contains("reflex2 = ngx"));
+    }
+
+    #[test]
+    fn preflight_needs_a_real_game_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let game = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("bin")).unwrap();
+        std::fs::write(dir.path().join("bin").join("launch.ps1"), "").unwrap();
+        let no_dir = preflight(dir.path()).unwrap_err().to_string();
+        assert!(no_dir.contains("game"), "{no_dir}");
+        std::fs::write(dir.path().join("game-dir.txt"), game.path().display().to_string()).unwrap();
+        let stale = preflight(dir.path()).unwrap_err().to_string();
+        assert!(stale.contains("game_scarlett_master.exe"), "{stale}");
+        std::fs::write(game.path().join("game_scarlett_master.exe"), "").unwrap();
+        preflight(dir.path()).unwrap();
     }
 
     #[test]

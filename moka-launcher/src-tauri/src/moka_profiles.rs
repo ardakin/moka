@@ -48,6 +48,10 @@ pub struct Store {
     /// What Moka last wrote; a file value that differs was changed in game (F10).
     #[serde(default)]
     pub applied: Option<Values>,
+    /// The profile `applied` was written for: in-game changes go back to it, not to
+    /// whatever profile is active now.
+    #[serde(default)]
+    pub applied_for: Option<Active>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -79,15 +83,39 @@ fn values_of(doc: &lmb_ini::IniDoc, sectioned: bool) -> Map {
     map.into_iter().map(|(k, v)| (k, Some(v))).collect()
 }
 
+/// The file view of a profile: launcher-only keys (`_console`) dropped, a removed key as None.
+fn written(values: &Values) -> Values {
+    let keep = |m: &Map| -> Map { m.iter().filter(|(k, _)| !k.starts_with('_')).map(|(k, v)| (k.clone(), v.clone())).collect() };
+    Values { options: keep(&values.options), settings: keep(&values.settings) }
+}
+
+fn merge(target: &mut Map, disk: &Map, applied: &Map) {
+    let keys: std::collections::BTreeSet<&String> = disk.keys().chain(applied.keys()).collect();
+    for key in keys {
+        let now = disk.get(key).cloned().flatten();
+        let wrote = applied.get(key).cloned().flatten();
+        let mine = target.get(key).cloned().flatten();
+        if now != wrote && mine == wrote {
+            target.insert(key.clone(), now);
+        }
+    }
+}
+
 impl Store {
     /// A first store: Custom starts from the person's own files, then the Moka defaults.
     pub fn first(options: &lmb_ini::IniDoc, settings: &lmb_ini::IniDoc) -> Store {
+        let layout = lmb_ini::settings_layout();
         let mut custom = Values {
             options: values_of(options, false),
-            settings: values_of(settings, true),
+            // Keys outside the schema (e.g. ray_reconstruction from an older LMB) stay in the
+            // file untouched; Moka neither shows nor writes them.
+            settings: values_of(settings, true)
+                .into_iter()
+                .filter(|(k, _)| layout.iter().any(|(known, _)| known == k))
+                .collect(),
         };
         moka_defaults(&mut custom);
-        Store { custom, saved: BTreeMap::new(), active: Active::Custom, applied: None }
+        Store { custom, saved: BTreeMap::new(), active: Active::Custom, applied: None, applied_for: None }
     }
 
     pub fn active_values(&self, presets: &Presets) -> Values {
@@ -122,35 +150,41 @@ impl Store {
         let name = name.trim();
         ensure!(!name.is_empty(), "A profile needs a name");
         ensure!(!name.eq_ignore_ascii_case("custom"), "Custom is already a profile");
+        ensure!(
+            !self.saved.keys().any(|k| k.eq_ignore_ascii_case(name)),
+            "A profile named {name} already exists: pick another name"
+        );
         let values = self.active_values(presets);
         self.saved.insert(name.to_owned(), values);
         self.active = Active::Saved(name.to_owned());
         Ok(())
     }
 
-    /// Takes changes made in game (the files differ from what Moka wrote) into the
-    /// active Custom or saved profile. A tried preset takes nothing: presets never change.
-    pub fn absorb(&mut self, on_disk: &Values, applied: &Values) {
-        let target = match &self.active {
-            Active::Preset(_) => return,
-            Active::Custom => &mut self.custom,
-            Active::Saved(name) => match self.saved.get_mut(name) {
-                Some(values) => values,
-                None => return,
-            },
+    /// Records what Play is about to write, and for which profile.
+    pub fn mark_applied(&mut self, wrote: &Values) {
+        self.applied = Some(written(wrote));
+        self.applied_for = Some(self.active.clone());
+    }
+
+    /// Takes changes made in game (the files differ from what Moka last wrote) into the
+    /// profile that was written. Three-way: a key is taken only where that profile still
+    /// holds the written value, so an edit made in Moka after the session wins. A preset
+    /// takes nothing: presets never change. The files then become the new baseline.
+    pub fn absorb(&mut self, on_disk: &Values) {
+        let (Some(applied), Some(owner)) = (self.applied.clone(), self.applied_for.clone()) else {
+            return;
         };
-        let changed = |disk: &Map, wrote: &Map| -> Vec<(String, Option<String>)> {
-            disk.iter()
-                .filter(|(k, v)| wrote.get(*k) != Some(*v))
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect()
+        let disk = written(on_disk);
+        let target = match &owner {
+            Active::Preset(_) => None,
+            Active::Custom => Some(&mut self.custom),
+            Active::Saved(name) => self.saved.get_mut(name),
         };
-        for (k, v) in changed(&on_disk.options, &applied.options) {
-            target.options.insert(k, v);
+        if let Some(target) = target {
+            merge(&mut target.options, &disk.options, &applied.options);
+            merge(&mut target.settings, &disk.settings, &applied.settings);
         }
-        for (k, v) in changed(&on_disk.settings, &applied.settings) {
-            target.settings.insert(k, v);
-        }
+        self.applied = Some(disk);
     }
 
     /// Edits the active profile. A preset is never edited: the person chooses
@@ -256,6 +290,10 @@ pub struct View {
 fn change(install: &Path, f: impl FnOnce(&mut Store, &Presets) -> Result<Option<EditOutcome>>) -> Result<View> {
     let presets = builtin_presets();
     let mut store = load(install)?;
+    // In-game changes first, into the profile they were made in, before anything switches.
+    if store.applied.is_some() {
+        store.absorb(&crate::moka_launch::on_disk(install)?);
+    }
     let outcome = f(&mut store, &presets)?;
     save(install, &store)?;
     let values = store.active_values(&presets);
@@ -436,18 +474,31 @@ mod tests {
         assert_eq!(load(dir.path()).unwrap(), s);
     }
 
+    /// What Play leaves on disk for these values: no launcher-only keys, no removed keys.
+    fn disk_of(v: &Values) -> Values {
+        let keep = |m: &Map| -> Map { m.iter().filter(|(k, v)| !k.starts_with('_') && v.is_some()).map(|(k, v)| (k.clone(), v.clone())).collect() };
+        Values { options: keep(&v.options), settings: keep(&v.settings) }
+    }
+
+    fn played(s: &mut Store, presets: &Presets) -> Values {
+        let wrote = s.active_values(presets);
+        s.mark_applied(&wrote);
+        disk_of(&wrote)
+    }
+
     #[test]
     fn absorb_keeps_in_game_changes() {
         let presets = builtin_presets();
         let mut s = store();
-        let applied = s.active_values(&presets);
-        let mut on_disk = applied.clone();
-        on_disk.settings.insert("frame_rate".into(), Some("60".into()));
-        on_disk.settings.insert("reflex".into(), Some("boost".into()));
-        s.absorb(&on_disk, &applied);
+        let mut disk = played(&mut s, &presets);
+        disk.settings.insert("frame_rate".into(), Some("60".into()));
+        disk.settings.insert("reflex".into(), Some("boost".into()));
+        s.absorb(&disk);
         assert_eq!(s.custom.settings["frame_rate"].as_deref(), Some("60"));
         assert_eq!(s.custom.settings["reflex"].as_deref(), Some("boost"));
         assert_eq!(s.custom.options["reflex2"].as_deref(), Some("ngx"));
+        assert_eq!(s.custom.options["_console"].as_deref(), Some("s"));
+        assert_eq!(s.custom.options["frame_warp"], None);
     }
 
     #[test]
@@ -456,12 +507,92 @@ mod tests {
         let pristine = builtin_presets();
         let mut s = store();
         s.try_preset("series-s");
-        let applied = s.active_values(&presets);
-        let mut on_disk = applied.clone();
-        on_disk.settings.insert("frame_rate".into(), Some("60".into()));
-        let before = s.clone();
-        s.absorb(&on_disk, &applied);
-        assert_eq!(s, before);
+        let mut disk = played(&mut s, &presets);
+        disk.settings.insert("frame_rate".into(), Some("60".into()));
+        let custom = s.custom.clone();
+        s.absorb(&disk);
+        assert_eq!(s.custom, custom);
         assert_eq!(presets, pristine);
+    }
+
+    #[test]
+    fn absorb_goes_to_the_profile_that_played() {
+        let presets = builtin_presets();
+        let mut s = store();
+        s.try_preset("series-s");
+        let mut disk = played(&mut s, &presets);
+        s.back_to_custom();
+        disk.settings.insert("frame_rate".into(), Some("60".into()));
+        let custom = s.custom.clone();
+        s.absorb(&disk);
+        assert_eq!(s.custom, custom, "a preset session never lands in Custom");
+
+        let mut s = store();
+        s.save_as(&presets, "A").unwrap();
+        s.back_to_custom();
+        s.save_as(&presets, "B").unwrap();
+        s.active = Active::Saved("A".into());
+        let mut disk = played(&mut s, &presets);
+        s.active = Active::Saved("B".into());
+        disk.settings.insert("frame_rate".into(), Some("60".into()));
+        s.absorb(&disk);
+        assert_eq!(s.saved["A"].settings["frame_rate"].as_deref(), Some("60"));
+        assert_eq!(s.saved["B"].settings["frame_rate"].as_deref(), Some("30"));
+    }
+
+    #[test]
+    fn launcher_edit_after_session_wins() {
+        let presets = builtin_presets();
+        let mut s = store();
+        let mut disk = played(&mut s, &presets);
+        disk.settings.insert("frame_rate".into(), Some("60".into()));
+        disk.settings.insert("upscaler_mode".into(), Some("balanced".into()));
+        s.edit(SettingKey::Settings("frame_rate".into()), Some("45".into()));
+        s.absorb(&disk);
+        assert_eq!(s.custom.settings["frame_rate"].as_deref(), Some("45"));
+        assert_eq!(s.custom.settings["upscaler_mode"].as_deref(), Some("balanced"));
+    }
+
+    #[test]
+    fn absorb_takes_a_key_removed_by_hand() {
+        let presets = builtin_presets();
+        let mut s = store();
+        let mut disk = played(&mut s, &presets);
+        disk.options.remove("aniso_16");
+        s.absorb(&disk);
+        assert_eq!(s.custom.options["aniso_16"], None);
+    }
+
+    #[test]
+    fn save_as_refuses_an_existing_name() {
+        let presets = builtin_presets();
+        let mut s = store();
+        s.save_as(&presets, "Benim").unwrap();
+        s.edit(SettingKey::Settings("frame_rate".into()), Some("45".into()));
+        assert!(s.save_as(&presets, "benim").is_err());
+        assert_eq!(s.saved["Benim"].settings["frame_rate"].as_deref(), Some("45"));
+    }
+
+    #[test]
+    fn first_store_drops_settings_keys_moka_cannot_write() {
+        let s = Store::first(&lmb_ini::parse(""), &lmb_ini::parse("[picture]\nframe_rate = 30\nray_reconstruction = on\n"));
+        assert!(!s.custom.settings.contains_key("ray_reconstruction"));
+        assert_eq!(s.custom.settings["frame_rate"].as_deref(), Some("30"));
+    }
+
+    #[test]
+    fn opening_the_launcher_takes_in_game_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = dir.path().join("data").join("7952987A").join("settings.ini");
+        std::fs::create_dir_all(settings.parent().unwrap()).unwrap();
+        std::fs::write(&settings, "[picture]\nframe_rate = 30\n").unwrap();
+        let presets = builtin_presets();
+        let mut s = load(dir.path()).unwrap();
+        crate::moka_launch::apply(dir.path(), &s.active_values(&presets)).unwrap();
+        s.mark_applied(&s.active_values(&presets));
+        save(dir.path(), &s).unwrap();
+        std::fs::write(&settings, std::fs::read_to_string(&settings).unwrap().replace("frame_rate = 30", "frame_rate = 60")).unwrap();
+        let view = profiles_get(dir.path().into()).unwrap();
+        assert_eq!(view.store.custom.settings["frame_rate"].as_deref(), Some("60"));
     }
 }

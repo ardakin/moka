@@ -13,6 +13,8 @@ pub struct Install {
     pub data: PathBuf,
     pub logs: PathBuf,
     pub game_dir: Option<PathBuf>,
+    /// Set when game-dir.txt names a folder without the game in it (moved, or a typo).
+    pub game_error: Option<String>,
 }
 
 pub fn inspect_install(dir: &Path) -> Result<Install> {
@@ -27,7 +29,9 @@ pub fn inspect_install(dir: &Path) -> Result<Install> {
         .map(|text| text.trim_start_matches('\u{feff}').trim().to_owned())
         .filter(|text| !text.is_empty())
         .map(PathBuf::from);
+    let game_error = game_dir.as_deref().and_then(|g| check_game_dir(g).err()).map(|e| format!("{e:#}"));
     Ok(Install {
+        game_error,
         root: dir.to_path_buf(),
         bin,
         data: dir.join("data").join(TITLE_ID),
@@ -117,5 +121,18 @@ mod tests {
         fs::write(game.path().join(GAME_EXE), b"").unwrap();
         set_game_dir(dir.path(), game.path()).unwrap();
         assert_eq!(inspect_install(dir.path()).unwrap().game_dir.as_deref(), Some(game.path()));
+    }
+
+    #[test]
+    fn inspect_flags_a_stale_game_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        let game = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("bin")).unwrap();
+        std::fs::write(dir.path().join("bin").join("launch.ps1"), "").unwrap();
+        std::fs::write(dir.path().join("game-dir.txt"), game.path().display().to_string()).unwrap();
+        let stale = inspect_install(dir.path()).unwrap();
+        assert!(stale.game_error.as_deref().is_some_and(|e| e.contains(GAME_EXE)));
+        std::fs::write(game.path().join(GAME_EXE), "").unwrap();
+        assert_eq!(inspect_install(dir.path()).unwrap().game_error, None);
     }
 }

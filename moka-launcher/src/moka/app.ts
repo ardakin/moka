@@ -35,6 +35,7 @@ interface Install {
   data: string
   logs: string
   game_dir: string | null
+  game_error: string | null
 }
 interface View {
   store: Store
@@ -290,10 +291,22 @@ async function bannerAction(action: string) {
   render()
 }
 
+let playing = false
 async function play() {
-  const ok = await call<null>('moka_play', { installDir: ui.installDir })
-  if (ok !== null || !ui.notice) ui.notice = tx('started')
+  // One launch at a time: a second click before larp.exe shows up would start a second game.
+  if (playing || ui.shaders.running) return
+  playing = true
   render()
+  try {
+    const ok = await call<null>('moka_play', { installDir: ui.installDir })
+    if (ok !== null || !ui.notice) ui.notice = tx('started')
+  } finally {
+    setTimeout(() => {
+      playing = false
+      render()
+    }, 5000)
+    render()
+  }
 }
 
 function shaderPct(): number {
@@ -427,13 +440,14 @@ function playHtml(): string {
   const install = ui.install
   const game = install?.game_dir ?? ''
   const s = ui.shaders
-  const ready = Boolean(install && game)
+  const ready = Boolean(install && game && !install.game_error) && !s.running && !playing
   return `<section class="moka-card">
       <p class="moka-hint">${tx('setupHint')}</p>
       <div class="moka-field"><span>${tx('installDir')}</span><code>${esc(ui.installDir || '—')}</code><button data-act="pick-install">${tx('pick')}</button></div>
       ${ui.installError ? `<p class="moka-error">${esc(ui.installError)}</p>` : ''}
       ${install ? `<div class="moka-field"><span>${tx('gameDir')}</span><code>${esc(game || '—')}</code><button data-act="pick-game">${tx('pick')}</button></div>` : ''}
       ${install && !game ? `<p class="moka-hint">${tx('gameHint')}</p>` : ''}
+      ${install?.game_error ? `<p class="moka-error">${esc(install.game_error)}</p>` : ''}
     </section>
     ${install ? `<section class="moka-card">
       <h3>${tx('shaders')}</h3>
