@@ -1005,7 +1005,9 @@ Get-ChildItem env:LARP_* | Where-Object {
         'LARP_AUDIO_SPATIAL_PCM', 'LARP_AUDIO_TIMING', 'LARP_AUDIO_TELEMETRY', 'LARP_PAD_PARTIAL_TRIGGER',
         'LARP_SHADER_REPLACE',
         # Moka's launcher: the in-game colours (its theme) and the switch that turns mods off for a run.
-        'LARP_OVERLAY_THEME', 'LARP_NO_MODS'
+        'LARP_OVERLAY_THEME', 'LARP_NO_MODS',
+        # For a profile-collecting build (scripts/pgo-moka.ps1); an ordinary build ignores them.
+        'LARP_PGO_RESET_AFTER_COMPILE', 'LARP_PGO_STOP_FILE'
     )
 } | ForEach-Object { Remove-Item "env:$($_.Name)" }
 foreach ($k in $keptForDiag.Keys) { Set-Item -LiteralPath "env:$k" -Value $keptForDiag[$k]; Write-Host "diagnostics: $k = $($keptForDiag[$k]) (from the shell)" }

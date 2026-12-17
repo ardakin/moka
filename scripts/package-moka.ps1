@@ -63,7 +63,11 @@ try {
         try {
             $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
             Invoke-Checked 'engine x86-64-v3' { cargo build --profile dist --locked --target $triple -p larp }
+            # Profile-guided when pgo\znver5.profdata exists (scripts\pgo-moka.ps1 makes it): LMB's own
+            # Zen 5 build is, and ours measured about 1.5 fps behind it without one.
+            $profdata = Join-Path $repo 'pgo\znver5.profdata'
             $env:RUSTFLAGS = '-C target-cpu=znver5'
+            if (Test-Path $profdata) { $env:RUSTFLAGS += " -C profile-use=$profdata -C llvm-args=-pgo-warn-missing-function" }
             Invoke-Checked 'engine znver5' { cargo build --profile release-znver5 --locked --target $triple -p larp }
         } finally { $env:RUSTFLAGS = $saved }
     }
