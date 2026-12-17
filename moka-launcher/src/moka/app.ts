@@ -35,6 +35,7 @@ import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
 import { NAV_ICONS, icons } from './icons'
 import { estimateFit } from './fit'
 import { type Row, GROUPS, ROWS, conflicts, keyToken, mouseToken, padDoes, rowKeys, rowLines } from './keybinds'
+import { type ImportPreview, type SaveSource, importCounts, savedAt } from './saveimport'
 import { type GameStatus, crashReport, hexCode, showCrash } from './game'
 import { type Facts, type ModFile, type Runtime, type SystemCheck, gib, modGroups, problemCount } from './system'
 
@@ -123,6 +124,10 @@ const ui = {
   session: null as Session | null,
   checks: [] as { id: string; ok: boolean; text: string }[],
   backups: [] as { name: string; files: number; bytes: number }[],
+  /** Story saves of other installs, and the preview of the one chosen. */
+  saveSources: [] as SaveSource[],
+  importPreview: null as ImportPreview | null,
+  importing: false,
   log: [] as string[],
   /** The System page: the PC, its recommendations and the runtimes; null until read. */
   system: null as { facts: Facts; checks: SystemCheck[] } | null,
@@ -393,6 +398,41 @@ async function writeNvProfile() {
 async function loadBackups() {
   if (!ui.installDir) return
   ui.backups = (await call<typeof ui.backups>('moka_saves_list', { installDir: ui.installDir })) ?? []
+}
+
+async function loadSaveSources() {
+  if (!ui.installDir) return
+  ui.saveSources = await invoke<SaveSource[]>('moka_saves_sources', { installDir: ui.installDir }).catch(() => [])
+}
+
+async function previewImport(source: string) {
+  ui.importPreview = await call<ImportPreview>('moka_saves_preview', { installDir: ui.installDir, source })
+  render()
+}
+
+async function pickImportFolder() {
+  const dir = await open({ directory: true })
+  if (typeof dir !== 'string') return
+  const saves = await call<string>('moka_saves_resolve', { folder: dir })
+  if (saves) await previewImport(saves)
+}
+
+async function importSaves() {
+  const p = ui.importPreview
+  if (!p || ui.importing) return
+  const c = importCounts(p)
+  const question = [tx('importConfirm', c.replaced, c.added, c.kept), p.older ? tx('importOlder') : ''].filter(Boolean).join('\n\n')
+  if (!window.confirm(`${question}\n\n${p.source}`)) return
+  ui.importing = true
+  render()
+  const done = await call<{ slots: number; kept: number; backup: string | null }>('moka_saves_import', { installDir: ui.installDir, preview: p })
+  ui.importing = false
+  if (done) {
+    ui.notice = done.backup ? tx('importDone', done.slots, done.backup) : tx('importDoneFirst', done.slots)
+    ui.importPreview = null
+  }
+  await Promise.all([loadBackups(), loadSaveSources()])
+  render()
 }
 
 async function loadLog() {
@@ -751,7 +791,44 @@ function savesHtml(): string {
         .join('')
     : `<p class="moka-hint">${tx('noBackups')}</p>`
   return `<section class="moka-card"><h3>${tx('saves')}</h3><p class="moka-hint">${tx('savesHint')}</p>
-    <div class="moka-actions"><button data-act="backup">${icons.download}${tx('backupNow')}</button></div></section>${rows}`
+    <div class="moka-actions"><button data-act="backup">${icons.download}${tx('backupNow')}</button></div></section>${rows}
+    ${importHtml()}`
+}
+
+function importHtml(): string {
+  const p = ui.importPreview
+  const sources = ui.saveSources.length
+    ? ui.saveSources
+        .map(src => `<div class="moka-sys-row${p?.source === src.path ? ' moka-picked' : ''}"><div class="moka-row-text">
+            <div class="moka-row-label">${esc(src.name)}</div>
+            <div class="moka-row-help">${tx('importSlots', src.slots)} · ${esc(savedAt(src.newest, ui.lang))} · <bdi>${esc(src.path)}</bdi></div></div>
+            <button data-import-src="${esc(src.path)}">${tx('importPreview')}</button></div>`)
+        .join('')
+    : `<p class="moka-hint">${tx('importNone')}</p>`
+  let panel = ''
+  if (p) {
+    const c = importCounts(p)
+    panel = `<section class="moka-card moka-import-preview${p.older ? ' moka-tone-warn' : ''}">
+      <h3>${tx('importPreview')}</h3><p class="moka-hint"><bdi>${esc(p.source)}</bdi></p>
+      <div class="moka-hw">
+        <div><span>${tx('importFrom')}</span><strong>${tx('importSlots', c.incoming)}</strong><span>${esc(savedAt(p.newest, ui.lang))}</span></div>
+        <div><span>${tx('importHere')}</span><strong>${tx('importSlots', p.current_slots)}</strong><span>${esc(savedAt(p.current_newest, ui.lang))}</span></div>
+        <div><span>${tx('importReplaced')}</span><strong>${c.replaced}</strong></div>
+        <div><span>${tx('importAdded')}</span><strong>${c.added}</strong></div>
+        <div><span>${tx('importKept')}</span><strong>${c.kept}</strong></div>
+      </div>
+      ${p.older ? `<p class="moka-warn-text">${tx('importOlder')}</p>` : ''}
+      <p class="moka-hint">${tx('importBackupNote')}</p>
+      <div class="moka-actions">
+        <button class="moka-primary" data-act="import-saves"${ui.importing ? ' disabled' : ''}>${icons.download}${tx(ui.importing ? 'importing' : 'importNow')}</button>
+        <button class="moka-ghost" data-act="import-cancel">${tx('cancel')}</button>
+      </div></section>`
+  }
+  return `<h3 class="moka-group">${tx('importTitle')}</h3>
+    <p class="moka-hint">${tx('importHint')}</p>
+    ${sources}
+    <div class="moka-actions moka-import-pick"><button data-act="import-pick">${icons.folder}${tx('importPick')}</button></div>
+    ${panel}`
 }
 
 function logHtml(): string {
@@ -994,7 +1071,7 @@ document.addEventListener('click', event => {
     document.querySelector('.moka-main')?.scrollTo(0, 0)
     render()
     if (page === 'settings' || page === 'play') void Promise.all([loadSession(), loadChecks()]).then(render)
-    if (page === 'saves') void loadBackups().then(render)
+    if (page === 'saves') void Promise.all([loadBackups(), loadSaveSources()]).then(render)
     if (page === 'pc' && !ui.system) void loadSystem()
     if (page === 'mods') void loadMods().then(render)
     if (page === 'keys') void loadBinds().then(render)
@@ -1083,6 +1160,13 @@ document.addEventListener('click', event => {
     void loadLog().then(render)
   }
   if (act === 'backup') void backupNow()
+  if (target.dataset.importSrc) void previewImport(target.dataset.importSrc)
+  if (act === 'import-pick') void pickImportFolder()
+  if (act === 'import-saves') void importSaves()
+  if (act === 'import-cancel') {
+    ui.importPreview = null
+    render()
+  }
   if (act === 'log-refresh') void loadLog().then(render)
   if (target.dataset.restore) void restoreBackup(target.dataset.restore)
   if (act === 'shaders-essential') void prepareShaders('essential')

@@ -20,7 +20,7 @@ pub fn backups_dir(install: &Path) -> PathBuf {
     install.join("save-backups")
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<(usize, u64)> {
+pub(crate) fn copy_tree(from: &Path, to: &Path) -> Result<(usize, u64)> {
     fs::create_dir_all(to).with_context(|| format!("Creating {}", to.display()))?;
     let (mut files, mut bytes) = (0, 0);
     for entry in fs::read_dir(from)? {
@@ -109,34 +109,41 @@ pub fn restore(install: &Path, name: &str, stamp: &str, game_running: bool) -> R
         backup(install, false, stamp)?;
     }
     let staging = saves.with_file_name("saves.moka-restoring");
-    let old = saves.with_file_name("saves.moka-old");
-    for leftover in [&staging, &old] {
-        if leftover.exists() {
-            fs::remove_dir_all(leftover)?;
-        }
+    if staging.exists() {
+        fs::remove_dir_all(&staging)?;
     }
     if let Err(error) = copy_tree(&source, &staging) {
         let _ = fs::remove_dir_all(&staging);
         return Err(error);
     }
+    swap_in(&saves, &staging)
+}
+
+/// Puts `staging` in place of `saves` with two renames, so a failure (a file held open by
+/// antivirus or OneDrive) leaves the old saves whole. The caller has backed them up.
+pub(crate) fn swap_in(saves: &Path, staging: &Path) -> Result<()> {
+    let old = saves.with_file_name("saves.moka-old");
+    if old.exists() {
+        fs::remove_dir_all(&old)?;
+    }
     let had_saves = saves.exists();
-    if had_saves && let Err(error) = fs::rename(&saves, &old) {
-        let _ = fs::remove_dir_all(&staging);
+    if had_saves && let Err(error) = fs::rename(saves, &old) {
+        let _ = fs::remove_dir_all(staging);
         return Err(error).with_context(|| format!("{} is in use: close what holds it and try again", saves.display()));
     }
-    if let Err(error) = fs::rename(&staging, &saves) {
+    if let Err(error) = fs::rename(staging, saves) {
         if had_saves {
-            let _ = fs::rename(&old, &saves);
+            let _ = fs::rename(&old, saves);
         }
-        let _ = fs::remove_dir_all(&staging);
-        return Err(error).with_context(|| format!("Restoring into {}", saves.display()));
+        let _ = fs::remove_dir_all(staging);
+        return Err(error).with_context(|| format!("Putting the saves into {}", saves.display()));
     }
-    // The old saves are already in the backup made above; a leftover is harmless.
+    // The old saves are already in a backup; a leftover is harmless.
     let _ = fs::remove_dir_all(&old);
     Ok(())
 }
 
-fn stamp() -> String {
+pub(crate) fn stamp() -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
     format!("moka-{}", now.as_secs())
 }

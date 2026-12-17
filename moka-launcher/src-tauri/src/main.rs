@@ -14,6 +14,7 @@ mod moka_system;
 mod moka_mods;
 mod moka_game;
 mod moka_bindings;
+mod moka_save_import;
 
 use tauri::Manager;
 
@@ -46,6 +47,10 @@ fn main() {
             moka_game::moka_stop,
             moka_bindings::moka_bindings_get,
             moka_bindings::moka_bindings_set,
+            moka_save_import::moka_saves_sources,
+            moka_save_import::moka_saves_resolve,
+            moka_save_import::moka_saves_preview,
+            moka_save_import::moka_saves_import,
             moka_saves::moka_saves_list,
             moka_saves::moka_saves_backup,
             moka_saves::moka_saves_restore,
