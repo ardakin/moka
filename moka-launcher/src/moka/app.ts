@@ -26,8 +26,36 @@ import {
   type Store,
   type Values,
 } from './model'
+import { SCALES, THEMES, pickScale, pickTheme } from './theme'
 
 const schema = schemaJson as Entry[]
+
+// The Moka mark: a cat head whose ears are the two peaks of an M.
+function logo(id: string, size: number): string {
+  return `<svg class="moka-logo" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+    <mask id="${id}"><rect x="-10" y="-10" width="84" height="84" fill="#fff"/>
+      <path d="M17 42 Q21.5 37.5 26 42 Q21.5 45 17 42Z"/><path d="M38 42 Q42.5 37.5 47 42 Q42.5 45 38 42Z"/>
+      <path d="M29.8 48 H34.2 L32 50.6Z"/>
+      <path d="M32 50.6 Q30.2 53.4 27.8 52.6 M32 50.6 Q33.8 53.4 36.2 52.6" stroke="#000" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M14 16 L14 27 L22 24Z" opacity=".45"/><path d="M50 16 L50 27 L42 24Z" opacity=".45"/>
+    </mask>
+    <path mask="url(#${id})" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"
+      d="M9 5 L32 30 L55 5 L56 36 C56 50 45.5 59 32 59 C18.5 59 8 50 8 36 Z"/>
+    <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M7 45 L1.5 44"/><path d="M7.5 49 L2.5 51"/><path d="M57 45 L62.5 44"/><path d="M56.5 49 L61.5 51"/>
+    </g></svg>`
+}
+
+// Theme and scale apply to the whole document at once: no redraw, only the css tokens change.
+function applyLook(fade: boolean) {
+  const root = document.documentElement
+  if (fade) {
+    root.classList.add('moka-fade')
+    window.setTimeout(() => root.classList.remove('moka-fade'), 260)
+  }
+  root.dataset.theme = ui.theme
+  root.style.zoom = String(ui.scale)
+}
 
 interface Install {
   root: string
@@ -50,7 +78,9 @@ type ShaderEvent =
 
 const ui = {
   lang: (localStorage.getItem('moka.lang') as Lang | null) ?? (navigator.language.startsWith('tr') ? 'tr' : 'en'),
-  page: 'play' as 'play' | 'saves' | 'log' | PageId,
+  page: 'play' as 'play' | 'saves' | 'log' | 'look' | PageId,
+  theme: pickTheme(localStorage.getItem('moka.theme')),
+  scale: pickScale(localStorage.getItem('moka.scale')),
   installDir: localStorage.getItem('moka.install') ?? '',
   install: null as Install | null,
   installError: '',
@@ -124,6 +154,13 @@ const T = {
   },
   refresh: { tr: 'Yenile', en: 'Refresh' },
   logHint: { tr: 'logs\\play.log.err, son 400 satır', en: 'logs\\play.log.err, last 400 lines' },
+  look: { tr: 'Görünüm', en: 'Appearance' },
+  theme: { tr: 'Tema', en: 'Theme' },
+  themeHint: { tr: 'Tıkladığın an uygulanır.', en: 'Applies as soon as you click.' },
+  scale: { tr: 'Arayüz boyutu', en: 'Interface size' },
+  scaleHint: { tr: 'Yazıları ve düğmeleri büyütür ya da küçültür.', en: 'Makes text and buttons larger or smaller.' },
+  dark: { tr: 'koyu', en: 'dark' },
+  light: { tr: 'açık', en: 'light' },
 }
 const tx = (key: keyof typeof T) => T[key][ui.lang]
 
@@ -431,6 +468,28 @@ function logHtml(): string {
     <pre class="moka-log">${esc(ui.log.join('\n'))}</pre>`
 }
 
+function lookHtml(): string {
+  const cards = THEMES.map(t => {
+    const [bg, surface, accent] = t.swatch
+    return `<button class="moka-theme${t.id === ui.theme ? ' active' : ''}" data-theme-pick="${t.id}">
+      <span class="moka-theme-preview" style="background:${bg}">
+        <span style="background:${surface}"></span><span style="background:${surface}"></span>
+        <span style="background:${accent}"></span>
+      </span>
+      <span class="moka-theme-name">${esc(t[ui.lang])}<small>${tx(t.scheme)}</small></span>
+    </button>`
+  }).join('')
+  const scales = SCALES.map(
+    s => `<button class="${s === ui.scale ? 'active' : ''}" data-scale="${s}">${Math.round(s * 100)}%</button>`,
+  ).join('')
+  return `<section class="moka-hero">${logo('moka-logo-hero', 72)}<div><div class="moka-hero-name">Moka</div>
+      <div class="moka-hint">LMB + VODKA · v0.1</div></div></section>
+    <section class="moka-card"><h3>${tx('theme')}</h3><p class="moka-hint">${tx('themeHint')}</p>
+      <div class="moka-themes">${cards}</div></section>
+    <section class="moka-card"><h3>${tx('scale')}</h3><p class="moka-hint">${tx('scaleHint')}</p>
+      <div class="moka-segment">${scales}</div></section>`
+}
+
 function crashHtml(): string {
   const error = ui.session?.last_error
   return error ? `<section class="moka-card moka-tone-warn"><h3>${tx('crashed')}</h3><code>${esc(error)}</code></section>` : ''
@@ -469,6 +528,7 @@ function pageHtml(): string {
     return `<h2>${tx('results')}</h2>${found.length ? found.map(rowHtml).join('') : `<p class="moka-hint">${tx('none')}</p>`}`
   }
   if (ui.page === 'play') return playHtml()
+  if (ui.page === 'look') return lookHtml()
   if (ui.page === 'saves') return ui.install ? savesHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (ui.page === 'log') return ui.install ? logHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (!ui.view) return `<p class="moka-hint">${tx('setupHint')}</p>`
@@ -505,6 +565,7 @@ function navHtml(): string {
     ...PAGES,
     { id: 'saves', tr: T.saves.tr, en: T.saves.en },
     { id: 'log', tr: T.logPage.tr, en: T.logPage.en },
+    { id: 'look', tr: T.look.tr, en: T.look.en },
   ]
     .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${p[ui.lang]}</button>`)
     .join('')
@@ -513,7 +574,7 @@ function navHtml(): string {
 function shell(app: HTMLElement) {
   app.innerHTML = `<div class="moka">
     <header class="moka-titlebar" data-tauri-drag-region>
-      <span class="moka-wordmark" data-tauri-drag-region>Moka</span>
+      <span class="moka-brand" data-tauri-drag-region>${logo('moka-logo-bar', 30)}<span class="moka-wordmark" data-tauri-drag-region>Moka</span></span>
       <input class="moka-search" data-search spellcheck="false" autocomplete="off">
       <button class="moka-lang" data-lang></button>
       <button class="moka-win" data-win="min">–</button><button class="moka-win" data-win="close">×</button>
@@ -536,7 +597,8 @@ function draw() {
   const main = app.querySelector<HTMLElement>('.moka-main')!
   const scroll = main.scrollTop
   const focused = (document.activeElement as HTMLElement | null)?.dataset?.edit
-  main.innerHTML = `${ui.page !== 'play' || ui.query ? profileBarHtml() : ''}
+  const settingsPage = !['play', 'saves', 'log', 'look'].includes(ui.page)
+  main.innerHTML = `${settingsPage || ui.query ? profileBarHtml() : ''}
       ${ui.notice ? `<p class="moka-notice">${esc(ui.notice)}</p>` : ''}
       ${pageHtml()}`
   main.scrollTop = scroll
@@ -569,6 +631,18 @@ document.addEventListener('click', event => {
   if (target.hasAttribute('data-lang')) {
     ui.lang = ui.lang === 'tr' ? 'en' : 'tr'
     localStorage.setItem('moka.lang', ui.lang)
+    render()
+  }
+  if (target.dataset.themePick) {
+    ui.theme = pickTheme(target.dataset.themePick)
+    localStorage.setItem('moka.theme', ui.theme)
+    applyLook(true)
+    render()
+  }
+  if (target.dataset.scale) {
+    ui.scale = pickScale(target.dataset.scale)
+    localStorage.setItem('moka.scale', String(ui.scale))
+    applyLook(false)
     render()
   }
   if (win === 'min') void getCurrentWindow().minimize()
@@ -618,6 +692,7 @@ document.addEventListener('input', event => {
 })
 
 export async function boot() {
+  applyLook(false)
   render()
   await loadInstall()
   render()

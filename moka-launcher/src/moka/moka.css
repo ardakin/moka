@@ -3,6 +3,12 @@
   font-family: 'Archivo';
   src: url('../fonts/archivo-latin.woff2') format('woff2');
   font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
+/* A theme switch fades colours briefly; at rest nothing animates, so scrolling stays cheap. */
+.moka-fade, .moka-fade * {
+  transition: background-color .22s ease, border-color .22s ease, color .22s ease, box-shadow .22s ease !important;
 }
 
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
@@ -11,7 +17,7 @@ button, input, select { font: inherit; color: inherit; }
 
 .moka {
   display: grid;
-  grid-template: 'bar bar' 44px 'nav main' 1fr / 180px 1fr;
+  grid-template: 'bar bar' 56px 'nav main' 1fr / 188px 1fr;
   height: 100vh;
 }
 
@@ -24,7 +30,9 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
 }
-.moka-wordmark { font-weight: 800; letter-spacing: .04em; color: #ff4fa3; margin-right: auto; }
+.moka-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; color: var(--accent); }
+.moka-logo { flex: none; overflow: visible; }
+.moka-wordmark { font-size: 25px; font-weight: 900; font-stretch: 125%; letter-spacing: -.01em; color: var(--fg); }
 .moka-search {
   width: 280px;
   padding: 6px 10px;
@@ -33,8 +41,8 @@ button, input, select { font: inherit; color: inherit; }
   border-radius: 8px;
 }
 .moka-lang, .moka-win {
-  height: 44px;
-  min-width: 44px;
+  height: 56px;
+  min-width: 48px;
   background: none;
   border: 0;
   color: var(--fg-muted);
@@ -61,7 +69,7 @@ button, input, select { font: inherit; color: inherit; }
   cursor: pointer;
 }
 .moka-nav button:hover { background: var(--surface-hover); color: var(--fg); }
-.moka-nav button.active { background: var(--surface); color: var(--fg); box-shadow: inset 3px 0 0 #ff4fa3; }
+.moka-nav button.active { background: var(--surface); color: var(--fg); box-shadow: inset 3px 0 0 var(--accent); }
 
 .moka-main { grid-area: main; overflow-y: auto; padding: 20px 28px 40px; }
 .moka-main h2, .moka-main h3 { margin: 18px 0 8px; }
@@ -104,7 +112,7 @@ button:disabled { opacity: .45; cursor: default; }
 }
 
 .moka-progress { height: 8px; margin-top: 12px; background: var(--surface); border-radius: 4px; overflow: hidden; }
-.moka-progress div { height: 100%; background: #ff4fa3; transition: width .3s; }
+.moka-progress div { height: 100%; background: var(--accent); transition: width .3s; }
 
 .moka-profile select, .moka-row-control select, .moka-row-control input {
   min-width: 190px;
@@ -120,9 +128,9 @@ button:disabled { opacity: .45; cursor: default; }
   gap: 8px;
   margin: 10px 0;
   padding: 10px 14px;
-  border: 1px solid #ff4fa3;
+  border: 1px solid var(--accent);
   border-radius: 10px;
-  background: color-mix(in srgb, #ff4fa3 10%, var(--bg-elevated));
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
 }
 .moka-banner span { margin-right: auto; }
 
@@ -183,3 +191,47 @@ button:disabled { opacity: .45; cursor: default; }
 }
 .moka-row-control input.invalid { border-color: var(--warn); outline-color: var(--warn); }
 .moka-row { content-visibility: auto; contain-intrinsic-size: auto 84px; }
+
+/* ---- Appearance page ---- */
+.moka-hero { display: flex; align-items: center; gap: 18px; margin: 4px 0 18px; color: var(--accent); }
+.moka-hero-name { font-size: 40px; line-height: 1; font-weight: 900; font-stretch: 125%; letter-spacing: -.02em; color: var(--fg); }
+.moka-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.moka-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform .12s ease, border-color .12s ease;
+}
+.moka-theme:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+.moka-theme.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.moka-theme-preview {
+  position: relative;
+  height: 64px;
+  border-radius: 8px;
+  overflow: hidden;
+  outline: 1px solid rgb(127 127 127 / .18);
+  outline-offset: -1px;
+}
+.moka-theme-preview span { position: absolute; border-radius: 4px; }
+.moka-theme-preview span:nth-child(1) { left: 0; top: 0; bottom: 0; width: 28%; border-radius: 0; opacity: .9; }
+.moka-theme-preview span:nth-child(2) { left: 36%; right: 8%; top: 12px; height: 14px; }
+.moka-theme-preview span:nth-child(3) { left: 36%; width: 34%; bottom: 10px; height: 16px; }
+.moka-theme-name { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 2px; font-weight: 600; }
+.moka-theme-name small { font-weight: 400; color: var(--fg-subtle); font-size: 11px; }
+.moka-segment { display: inline-flex; gap: 2px; margin-top: 10px; padding: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.moka-segment button { padding: 6px 14px; background: none; border: 0; border-radius: 7px; color: var(--fg-muted); cursor: pointer; }
+.moka-segment button:hover { color: var(--fg); }
+.moka-segment button.active { background: var(--accent); color: var(--accent-fg); font-weight: 700; }
+
+/* ---- small polish ---- */
+.moka-nav button, button[data-act], .moka-actions button { transition: background-color .12s ease, color .12s ease; }
+button[data-act]:hover:not(:disabled), .moka-actions button:hover:not(:disabled) { background: var(--surface-hover); }
+.moka-play { transition: filter .12s ease, transform .12s ease; }
+.moka-play:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.moka-search:focus, select:focus-visible, input:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
