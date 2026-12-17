@@ -398,3 +398,28 @@ code, .moka-log { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospa
 .moka-crash ol { margin: 8px 0 12px; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--fg-muted); }
 .moka-crash-error { display: block; margin-bottom: 12px; overflow-wrap: anywhere; color: var(--fg-subtle); font-size: 12px; }
 .moka-crash .moka-actions code { margin-inline-start: auto; color: var(--fg-subtle); font-size: 12px; }
+
+/* ---- Keybinds (bindings.ini) ---- */
+.moka-input.moka-num {
+  width: 92px; padding: 6px 8px; background: var(--surface); color: var(--fg);
+  border: 1px solid var(--border); border-radius: 8px; font: inherit; text-align: end;
+}
+.moka-input.moka-num:focus { outline: none; border-color: var(--accent); }
+.moka-bind { align-items: center; }
+.moka-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 55%; }
+.moka-main button.moka-key {
+  min-width: 34px; padding: 4px 10px; font: 600 12px/1.4 Consolas, 'Cascadia Mono', monospace;
+  background: var(--bg-elevated); color: var(--fg); border: 1px solid var(--border-strong);
+  border-bottom-width: 2px; border-radius: 6px;
+}
+.moka-main button.moka-key:hover { border-color: var(--accent); }
+.moka-main button.moka-key-none { color: var(--fg-subtle); font-family: inherit; font-weight: 500; }
+.moka-key-wait {
+  padding: 4px 10px; font-size: 12px; color: var(--accent); border: 1px dashed var(--accent); border-radius: 6px;
+  animation: moka-wait 1.2s ease-in-out infinite;
+}
+@keyframes moka-wait { 50% { opacity: .55; } }
+.moka-main button.moka-key-add { min-width: 28px; font-size: 16px; line-height: 1; padding: 3px 8px; }
+.moka-clash .moka-key { border-color: var(--warn); }
+.moka-warn-text { color: var(--warn); }
+.moka-dot-changed { display: inline-block; width: 6px; height: 6px; margin-inline-start: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; }

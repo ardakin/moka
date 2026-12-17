@@ -34,6 +34,7 @@ import { SCALES, THEMES, overlayTheme, pickScale, pickTheme } from './theme'
 import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
 import { NAV_ICONS, icons } from './icons'
 import { estimateFit } from './fit'
+import { type Row, GROUPS, ROWS, conflicts, keyToken, mouseToken, padDoes, rowKeys, rowLines } from './keybinds'
 import { type GameStatus, crashReport, hexCode, showCrash } from './game'
 import { type Facts, type ModFile, type Runtime, type SystemCheck, gib, modGroups, problemCount } from './system'
 
@@ -100,7 +101,7 @@ const ui = {
   /** 'auto' follows the OS language; otherwise one of LANGS. */
   langChoice: localStorage.getItem('moka.lang') ?? 'auto',
   lang: pickLang(localStorage.getItem('moka.lang'), navigator.languages),
-  page: 'play' as 'play' | 'settings' | 'pc' | 'mods' | 'saves' | 'log' | 'look',
+  page: 'play' as 'play' | 'settings' | 'keys' | 'pc' | 'mods' | 'saves' | 'log' | 'look',
   /** The settings section shown on the Settings page. */
   section: pickSection(localStorage.getItem('moka.section')),
   /** Only the settings that have a written value. */
@@ -136,6 +137,10 @@ const ui = {
   stopping: false,
   /** The run whose crash card the player closed. */
   crashSeen: Number(localStorage.getItem('moka.crashSeen') ?? 0),
+  /** bindings.ini (keys in lower case) and bin\presets\default.ini. */
+  binds: null as { values: Record<string, string>; defaults: Record<string, string> } | null,
+  /** The row waiting for a key: its next press replaces its keys, or is added to them. */
+  recording: null as { row: string; add: boolean } | null,
 }
 
 function pickSection(stored: string | null): PageId {
@@ -179,6 +184,123 @@ async function loadInstall() {
 async function loadChecks() {
   if (!ui.installDir) return
   ui.checks = await invoke<typeof ui.checks>('moka_pc_checks', { installDir: ui.installDir }).catch(() => [])
+}
+
+async function loadBinds() {
+  if (!ui.installDir) return
+  ui.binds = (await call<typeof ui.binds>('moka_bindings_get', { installDir: ui.installDir })) ?? ui.binds
+}
+
+async function writeBinds(lines: [string, string][]) {
+  const binds = await call<typeof ui.binds>('moka_bindings_set', { installDir: ui.installDir, lines })
+  if (binds) {
+    ui.binds = binds
+    ui.notice = tx('kbSaved')
+  }
+  render()
+}
+
+const rowOf = (key: string) => ROWS.find(r => r.key === key)
+
+function recordKey(token: string) {
+  const rec = ui.recording
+  const row = rec && rowOf(rec.row)
+  ui.recording = null
+  if (!row || !ui.binds) return render()
+  const old = rowKeys(ui.binds.values, row)
+  const keys = rec.add ? [...old.filter(k => k.toLowerCase() !== token.toLowerCase()), token] : [token]
+  void writeBinds(rowLines(row, keys))
+}
+
+// While a row waits for a key, every key, button and wheel turn is the key (Esc cancels).
+window.addEventListener(
+  'keydown',
+  event => {
+    if (!ui.recording) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.code === 'Escape') {
+      ui.recording = null
+      return render()
+    }
+    recordKey(keyToken(event))
+  },
+  true,
+)
+window.addEventListener(
+  'mousedown',
+  event => {
+    if (!ui.recording) return
+    event.preventDefault()
+    event.stopPropagation()
+    recordKey(mouseToken(event.button))
+  },
+  true,
+)
+window.addEventListener(
+  'wheel',
+  event => {
+    if (!ui.recording || !event.deltaY) return
+    event.preventDefault()
+    recordKey(event.deltaY < 0 ? 'WheelUp' : 'WheelDown')
+  },
+  { capture: true, passive: false },
+)
+window.addEventListener('contextmenu', event => ui.recording && event.preventDefault(), true)
+
+const KEY_LABELS: Record<string, string> = { Mouse1: 'LMB', Mouse2: 'RMB', Mouse3: 'MMB', Mouse4: 'MB4', Mouse5: 'MB5', WheelUp: 'Wheel ↑', WheelDown: 'Wheel ↓', Up: '↑', Down: '↓', Left: '←', Right: '→' }
+
+function bindRowHtml(row: Row, clash: Set<string>): string {
+  const values = ui.binds!.values
+  const keys = rowKeys(values, row)
+  const defaults = rowKeys(ui.binds!.defaults, row)
+  const changed = Object.keys(ui.binds!.defaults).length > 0 && keys.join(',').toLowerCase() !== defaults.join(',').toLowerCase()
+  const waiting = ui.recording?.row === row.key
+  const label = row.group === 'pad' ? row.name : tx(`kb.${row.key}` as Key)
+  const help = row.group === 'pad' ? tx(`kbDo.${padDoes(row)}` as Key) : ''
+  const chips = waiting
+    ? `<span class="moka-key moka-key-wait">${tx('kbPress')}</span>`
+    : keys.length
+      ? keys.map(k => `<button class="moka-key" data-bind-rec="${esc(row.key)}" title="${esc(k)}">${esc(KEY_LABELS[k] ?? k)}</button>`).join('')
+      : `<button class="moka-key moka-key-none" data-bind-rec="${esc(row.key)}">${tx('kbClear')}</button>`
+  return `<div class="moka-row moka-bind${clash.has(row.key) ? ' moka-clash' : ''}">
+    <div class="moka-row-text"><div class="moka-row-label">${esc(label)}${changed ? '<span class="moka-dot-changed" aria-hidden="true"></span>' : ''}</div>
+      ${help ? `<div class="moka-row-help">${esc(help)}</div>` : ''}
+      ${clash.has(row.key) ? `<div class="moka-row-help moka-warn-text">${tx('kbConflict')}</div>` : ''}</div>
+    <div class="moka-keys">${chips}
+      ${waiting ? '' : `<button class="moka-ghost moka-key-add" data-bind-add="${esc(row.key)}" title="${esc(tx('kbAdd'))}" aria-label="${esc(tx('kbAdd'))}">+</button>`}
+      ${keys.length && !waiting ? `<button class="moka-ghost" data-bind-clear="${esc(row.key)}" title="${esc(tx('kbClear'))}" aria-label="${esc(tx('kbClear'))}">${icons.winClose}</button>` : ''}
+      ${changed && !waiting ? `<button class="moka-ghost" data-bind-reset="${esc(row.key)}" title="${esc(tx('kbReset'))}" aria-label="${esc(tx('kbReset'))}">${icons.revert}</button>` : ''}
+    </div></div>`
+}
+
+function keysHtml(): string {
+  const b = ui.binds
+  if (!b) return `<p class="moka-hint">…</p>`
+  const flag = (key: string, fallback: boolean) => {
+    const v = (b.values[key.toLowerCase()] ?? '').toLowerCase()
+    return v ? v === 'on' || v === 'true' || v === '1' : fallback
+  }
+  const toggle = (key: string, label: Key, help: Key | null, fallback: boolean) => {
+    const on = flag(key, fallback)
+    return `<div class="moka-row"><div class="moka-row-text"><div class="moka-row-label">${tx(label)}</div>
+      ${help ? `<div class="moka-row-help">${tx(help)}</div>` : ''}</div>
+      <button class="moka-toggle${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(tx(label))}" data-kb-flag="${key}" data-value="${on ? 'off' : 'on'}"><i></i></button></div>`
+  }
+  const sens = b.values.sensitivity ?? '1.000'
+  const clash = conflicts(b.values)
+  const groups = GROUPS.map(g => `<h3 class="moka-group">${tx(`kbGroup.${g}` as Key)}</h3>
+      ${ROWS.filter(r => r.group === g).map(r => bindRowHtml(r, clash)).join('')}`).join('')
+  return `<div class="moka-page-head"><h2>${tx('keybinds')}</h2></div>
+    <p class="moka-hint">${tx('keybindsHint')}</p>
+    <h3 class="moka-group">${tx('kbMouse')}</h3>
+    <div class="moka-row"><div class="moka-row-text"><div class="moka-row-label">${tx('kbSensitivity')}</div>
+      <div class="moka-row-help">${tx('kbSensitivityHint')}</div></div>
+      <input class="moka-input moka-num" type="text" inputmode="decimal" spellcheck="false" value="${esc(sens)}" data-kb-sens></div>
+    ${toggle('InvertY', 'kbInvertY', null, false)}
+    ${toggle('NativeAim', 'kbNativeAim', 'kbNativeAimHint', true)}
+    ${toggle('MenuMouse', 'kbMenuMouse', 'kbMenuMouseHint', true)}
+    ${groups}`
 }
 
 let gameKey = ''
@@ -709,6 +831,7 @@ function pageHtml(): string {
   }
   if (ui.page === 'play') return playHtml()
   if (ui.page === 'look') return lookHtml()
+  if (ui.page === 'keys') return ui.install ? keysHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (ui.page === 'pc') return ui.install ? systemHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (ui.page === 'mods') return ui.install ? modsHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (ui.page === 'saves') return ui.install ? savesHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
@@ -798,6 +921,7 @@ function navHtml(): string {
   return [
     { id: 'play', name: tx('play') },
     { id: 'settings', name: tx('settings') },
+    { id: 'keys', name: tx('keybinds') },
     { id: 'mods', name: tx('modsPage') },
     { id: 'pc', name: tx('pcPage') },
     { id: 'saves', name: tx('saves') },
@@ -867,11 +991,13 @@ document.addEventListener('click', event => {
   if (page) {
     ui.page = page as typeof ui.page
     ui.query = ''
+    document.querySelector('.moka-main')?.scrollTo(0, 0)
     render()
     if (page === 'settings' || page === 'play') void Promise.all([loadSession(), loadChecks()]).then(render)
     if (page === 'saves') void loadBackups().then(render)
     if (page === 'pc' && !ui.system) void loadSystem()
     if (page === 'mods') void loadMods().then(render)
+    if (page === 'keys') void loadBinds().then(render)
     if (page === 'log') void loadLog().then(render)
   }
 
@@ -929,6 +1055,17 @@ document.addEventListener('click', event => {
   if (act === 'pick-game') void pickGame()
   if (act === 'play') void play()
   if (act === 'stop') void stop()
+  const d = target.dataset
+  if (d.bindRec || d.bindAdd) {
+    ui.recording = { row: (d.bindRec ?? d.bindAdd)!, add: Boolean(d.bindAdd) }
+    return render()
+  }
+  if (d.bindClear) void writeBinds(rowLines(rowOf(d.bindClear)!, []))
+  if (d.bindReset && ui.binds) {
+    const row = rowOf(d.bindReset)!
+    void writeBinds(rowLines(row, rowKeys(ui.binds.defaults, row)))
+  }
+  if (d.kbFlag) void writeBinds([[d.kbFlag, d.value === 'on' ? 'on' : 'off']])
   if (act === 'crash-dismiss' && ui.game.crash) {
     ui.crashSeen = ui.game.crash.run
     localStorage.setItem('moka.crashSeen', String(ui.crashSeen))
@@ -956,6 +1093,12 @@ document.addEventListener('change', event => {
   const el = event.target as HTMLInputElement | HTMLSelectElement
   if (el.matches('[data-profile]')) return void selectProfile(el.value)
   if (el.matches('[data-lang-pick]')) return void setLang(el.value)
+  if (el.matches('[data-kb-sens]')) {
+    const v = Number(el.value.replace(',', '.'))
+    if (!(v > 0 && v <= 10)) return void (el.value = ui.binds?.values.sensitivity ?? '1.000')
+    el.value = v.toFixed(3)
+    return void writeBinds([['Sensitivity', v.toFixed(3)]])
+  }
   const id = el.dataset.edit
   if (!id) return
   const [file, key] = id.split(':')

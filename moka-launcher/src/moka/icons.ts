@@ -50,6 +50,7 @@ export const NAV_ICONS: Record<string, IconName> = {
   controls: 'controls',
   system: 'system',
   advanced: 'advanced',
+  keys: 'controls',
   pc: 'shield',
   mods: 'puzzle',
   saves: 'folder',

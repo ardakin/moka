@@ -6,7 +6,7 @@ const { icons, NAV_ICONS } = await load('icons')
 const { PAGES } = await load('model')
 
 test('every_sidebar_page_has_an_icon', () => {
-  for (const id of ['play', 'settings', ...PAGES.map(p => p.id), 'pc', 'mods', 'saves', 'log', 'look']) {
+  for (const id of ['play', 'settings', ...PAGES.map(p => p.id), 'keys', 'pc', 'mods', 'saves', 'log', 'look']) {
     assert.ok(NAV_ICONS[id], `no icon for ${id}`)
     assert.ok(icons[NAV_ICONS[id]], `icon ${NAV_ICONS[id]} missing`)
   }
