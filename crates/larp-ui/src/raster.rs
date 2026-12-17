@@ -346,7 +346,7 @@ mod tests {
             };
             px.copy_from_slice(&[v, v, v, 255]);
         }
-        let mut g = solid([32.0, 0.0, 64.0, 64.0], vd::GLASS_TINT_SHEET, 0.0);
+        let mut g = solid([32.0, 0.0, 64.0, 64.0], vd::GLASS_TINT_SHEET(), 0.0);
         g.kind = Kind::Glass as u8;
         g.param = vd::GLASS_DIM;
         g.color[1] = vd::GLASS_EDGE.pack();
@@ -386,7 +386,7 @@ mod tests {
     }
 
     fn glass_quad(rect: [f32; 4]) -> QuadInstance {
-        let mut g = solid(rect, vd::GLASS_TINT_SHEET, 8.0);
+        let mut g = solid(rect, vd::GLASS_TINT_SHEET(), 8.0);
         g.kind = Kind::Glass as u8;
         g.param = vd::GLASS_DIM;
         g.color[1] = vd::GLASS_EDGE.pack();

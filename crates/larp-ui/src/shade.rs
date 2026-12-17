@@ -15,7 +15,7 @@ pub struct UiParams {
 impl Default for UiParams {
     fn default() -> Self {
         Self {
-            lum_max: vd::GLASS_WORST_CASE.relative_luminance() as f32,
+            lum_max: vd::GLASS_WORST_CASE().relative_luminance() as f32,
             text_gamma: 1.2,
             sheen_band: 0.18,
             rim_band: 0.35,
@@ -495,13 +495,13 @@ mod tests {
         let col = clamp_luminance(
             glass_composite(
                 [1.0; 3],
-                unpack_rgba(vd::GLASS_TINT_SHEET.pack()),
+                unpack_rgba(vd::GLASS_TINT_SHEET().pack()),
                 vd::GLASS_DIM,
             ),
             p.lum_max,
         );
         assert!(relative_luminance(col) <= p.lum_max + 1e-6);
-        let tertiary = vd::TEXT_TERTIARY.relative_luminance() as f32;
+        let tertiary = vd::TEXT_TERTIARY().relative_luminance() as f32;
         assert!((tertiary + 0.05) / (relative_luminance(col) + 0.05) >= 4.5);
     }
 

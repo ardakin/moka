@@ -468,8 +468,8 @@ impl<'a> Painter<'a> {
         let tw = self.measure(label, ty::OVERLINE, false);
         let w = (tw + 14.0).max(26.0);
         let r = Rect::new(x, cy - 13.0, w, 26.0);
-        self.rect(r, vd::SURFACE_HOVER.with_alpha(220), 7.0);
-        self.border(r, vd::BORDER_CONTROL, 1.0, 7.0, None);
+        self.rect(r, vd::SURFACE_HOVER().with_alpha(220), 7.0);
+        self.border(r, vd::BORDER_CONTROL(), 1.0, 7.0, None);
         if label == MENU_KEY {
             for dy in [-5.0, 0.0, 5.0] {
                 self.rect(
@@ -595,12 +595,12 @@ fn wordmark(p: &mut Painter, x: f32, baseline: f32) {
         x,
         baseline,
         ty::TITLE_M,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.gradient(
         Rect::new(x, baseline + 8.0, w, 3.0),
-        vd::SUNSET_STOPS,
+        vd::SUNSET_STOPS(),
         90.0,
         1.5,
     );
@@ -609,23 +609,23 @@ fn wordmark(p: &mut Painter, x: f32, baseline: f32) {
 fn play_button(p: &mut Painter, r: Rect) {
     p.border(
         r,
-        vd::PLAY_GLOW.with_alpha(0),
+        vd::PLAY_GLOW().with_alpha(0),
         1.0,
         vd::RADIUS_PILL,
-        Some((vd::PLAY_GLOW, 18.0)),
+        Some((vd::PLAY_GLOW(), 18.0)),
     );
-    p.gradient(r, vd::SUNSET_STOPS, vd::SUNSET_ANGLE_DEG, vd::RADIUS_PILL);
+    p.gradient(r, vd::SUNSET_STOPS(), vd::SUNSET_ANGLE_DEG, vd::RADIUS_PILL);
     p.shape(
         Rect::new(r.x + 34.0, r.y + r.h * 0.5 - 11.0, 18.0, 22.0),
         Shape::TriangleRight,
-        vd::ON_ACCENT,
+        vd::ON_ACCENT(),
     );
     p.text(
         "PLAY",
         r.x + 66.0,
         r.y + r.h * 0.5 + 8.0,
         ty::TITLE_M,
-        vd::ON_ACCENT,
+        vd::ON_ACCENT(),
         false,
     );
     p.hit(node::PLAY, Part::Button, r);
@@ -634,29 +634,29 @@ fn play_button(p: &mut Painter, r: Rect) {
 fn preset_chip(p: &mut Painter, r: Rect, i: usize, selected: bool) {
     let (name, caption) = PRESETS[i];
     if selected {
-        p.rect(r, vd::FOCUS_FILL, vd::RADIUS_M);
+        p.rect(r, vd::FOCUS_FILL(), vd::RADIUS_M);
         p.border(
             r,
-            vd::FOCUS_RING,
+            vd::FOCUS_RING(),
             2.0,
             vd::RADIUS_M,
-            Some((vd::FOCUS_GLOW, 14.0)),
+            Some((vd::FOCUS_GLOW(), 14.0)),
         );
     } else {
-        p.rect(r, vd::SURFACE_OVERLAY.with_alpha(150), vd::RADIUS_M);
-        p.border(r, vd::BORDER_STRONG, 1.0, vd::RADIUS_M, None);
+        p.rect(r, vd::SURFACE_OVERLAY().with_alpha(150), vd::RADIUS_M);
+        p.border(r, vd::BORDER_STRONG(), 1.0, vd::RADIUS_M, None);
     }
     let caption_color = if selected {
-        vd::TEXT_PRIMARY
+        vd::TEXT_PRIMARY()
     } else {
-        vd::TEXT_SECONDARY
+        vd::TEXT_SECONDARY()
     };
     p.text(
         name,
         r.x + 18.0,
         r.y + 34.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.text(
@@ -678,7 +678,7 @@ fn preset_chip(p: &mut Painter, r: Rect, i: usize, selected: bool) {
         };
         p.gradient(
             badge,
-            vd::SUNSET_STOPS,
+            vd::SUNSET_STOPS(),
             vd::SUNSET_ANGLE_DEG,
             vd::RADIUS_PILL,
         );
@@ -687,7 +687,7 @@ fn preset_chip(p: &mut Painter, r: Rect, i: usize, selected: bool) {
             badge.x + 10.0,
             badge.y + 17.0,
             ty::OVERLINE,
-            vd::ON_ACCENT,
+            vd::ON_ACCENT(),
             false,
         );
     }
@@ -714,9 +714,9 @@ fn launcher_scrim(p: &mut Painter) {
     p.gradient(
         Rect::new(0.0, 0.0, copy_edge * 2.0, h),
         [
-            vd::SURFACE_VOID.with_alpha(250),
-            vd::SURFACE_VOID.with_alpha(245),
-            vd::SURFACE_VOID.with_alpha(0),
+            vd::SURFACE_VOID().with_alpha(250),
+            vd::SURFACE_VOID().with_alpha(245),
+            vd::SURFACE_VOID().with_alpha(0),
         ],
         90.0,
         0.0,
@@ -724,9 +724,9 @@ fn launcher_scrim(p: &mut Painter) {
     p.gradient(
         Rect::new(0.0, h - 480.0, w, 480.0),
         [
-            vd::SURFACE_VOID.with_alpha(0),
-            vd::SURFACE_VOID.with_alpha(240),
-            vd::SURFACE_VOID.with_alpha(252),
+            vd::SURFACE_VOID().with_alpha(0),
+            vd::SURFACE_VOID().with_alpha(240),
+            vd::SURFACE_VOID().with_alpha(252),
         ],
         180.0,
         0.0,
@@ -734,9 +734,9 @@ fn launcher_scrim(p: &mut Painter) {
     p.gradient(
         Rect::new(0.0, 0.0, w, 176.0),
         [
-            vd::SURFACE_VOID.with_alpha(250),
-            vd::SURFACE_VOID.with_alpha(245),
-            vd::SURFACE_VOID.with_alpha(0),
+            vd::SURFACE_VOID().with_alpha(250),
+            vd::SURFACE_VOID().with_alpha(245),
+            vd::SURFACE_VOID().with_alpha(0),
         ],
         180.0,
         0.0,
@@ -760,12 +760,12 @@ fn top_nav(p: &mut Painter, active: usize, state: &SceneState) {
     let pw = spring_pos(SPRING_FOCUS, from.1 as f64, to.1 as f64, state.t);
     p.rect(
         Rect::new(px, 36.0, pw, 42.0),
-        vd::SURFACE_HOVER.with_alpha(200),
+        vd::SURFACE_HOVER().with_alpha(200),
         vd::RADIUS_PILL,
     );
     p.border(
         Rect::new(px, 36.0, pw, 42.0),
-        vd::BORDER_STRONG,
+        vd::BORDER_STRONG(),
         1.0,
         vd::RADIUS_PILL,
         None,
@@ -773,9 +773,9 @@ fn top_nav(p: &mut Painter, active: usize, state: &SceneState) {
     for (i, label) in items.iter().enumerate() {
         let (sx, sw) = slots[i];
         let color = if i == active {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         p.text(label, sx + 18.0, 63.0, ty::LABEL, color, false);
         p.hit(
@@ -787,7 +787,7 @@ fn top_nav(p: &mut Painter, active: usize, state: &SceneState) {
     let avatar = Rect::new(DESIGN_WIDTH - 72.0 - 44.0, 35.0, 44.0, 44.0);
     p.gradient(
         avatar,
-        [vd::ACCENT_CYAN, vd::STATUS_INFO, vd::STATUS_EXPERIMENTAL],
+        [vd::ACCENT_CYAN(), vd::STATUS_INFO, vd::STATUS_EXPERIMENTAL],
         135.0,
         vd::RADIUS_PILL,
     );
@@ -796,7 +796,7 @@ fn top_nav(p: &mut Painter, active: usize, state: &SceneState) {
         avatar.x + 22.0,
         avatar.y + 28.0,
         ty::LABEL,
-        vd::ON_ACCENT,
+        vd::ON_ACCENT(),
     );
 }
 
@@ -805,10 +805,10 @@ fn hint_bar(p: &mut Painter, hints: &[(&str, &str)]) {
     for (key, label) in hints.iter().rev() {
         let lw = p.measure(label, ty::CAPTION, false);
         x -= lw;
-        p.text(label, x, 1036.0, ty::CAPTION, vd::TEXT_SECONDARY, false);
+        p.text(label, x, 1036.0, ty::CAPTION, vd::TEXT_SECONDARY(), false);
         let kw = p.measure(key, ty::OVERLINE, false) + 14.0;
         x -= kw.max(26.0) + 10.0;
-        p.keycap(key, x, 1031.0, vd::TEXT_PRIMARY);
+        p.keycap(key, x, 1031.0, vd::TEXT_PRIMARY());
         x -= 28.0;
     }
 }
@@ -821,7 +821,7 @@ fn launcher_home(p: &mut Painter, state: &SceneState) {
         72.0,
         300.0,
         ty::OVERLINE,
-        vd::ACCENT_SUNSET,
+        vd::ACCENT_SUNSET(),
         false,
     );
     p.text(
@@ -829,7 +829,7 @@ fn launcher_home(p: &mut Painter, state: &SceneState) {
         70.0,
         366.0,
         ty::DISPLAY,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.wrap(
@@ -838,15 +838,15 @@ fn launcher_home(p: &mut Painter, state: &SceneState) {
         412.0,
         620.0,
         ty::BODY,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
     );
     play_button(p, Rect::new(72.0, 490.0, 250.0, 68.0));
     let ready = Rect::new(344.0, 502.0, 260.0, 44.0);
-    p.rect(ready, vd::SURFACE_RAISED.with_alpha(200), vd::RADIUS_PILL);
-    p.border(ready, vd::BORDER_STRONG, 1.0, vd::RADIUS_PILL, None);
+    p.rect(ready, vd::SURFACE_RAISED().with_alpha(200), vd::RADIUS_PILL);
+    p.border(ready, vd::BORDER_STRONG(), 1.0, vd::RADIUS_PILL, None);
     p.rect(
         Rect::new(ready.x + 18.0, ready.y + 17.0, 10.0, 10.0),
-        vd::STATUS_SUCCESS,
+        vd::STATUS_SUCCESS(),
         vd::RADIUS_PILL,
     );
     p.text(
@@ -854,18 +854,18 @@ fn launcher_home(p: &mut Painter, state: &SceneState) {
         ready.x + 40.0,
         ready.y + 28.0,
         ty::CAPTION,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
 
     let panel = Rect::new(56.0, 724.0, DESIGN_WIDTH - 112.0, 250.0);
-    p.glass(panel, vd::GLASS_TINT_SHEET, [vd::RADIUS_L; 4], 0.08);
+    p.glass(panel, vd::GLASS_TINT_SHEET(), [vd::RADIUS_L; 4], 0.08);
     p.text(
         "GRAPHICS PRESET",
         panel.x + 28.0,
         panel.y + 42.0,
         ty::OVERLINE,
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         false,
     );
     p.text_right(
@@ -873,7 +873,7 @@ fn launcher_home(p: &mut Painter, state: &SceneState) {
         panel.right() - 28.0,
         panel.y + 42.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         false,
     );
     preset_strip(
@@ -891,13 +891,13 @@ fn launcher_home(p: &mut Painter, state: &SceneState) {
     let col_w = (panel.w - 56.0) / 3.0;
     for (i, (k, v)) in stats.iter().enumerate() {
         let x = panel.x + 28.0 + i as f32 * col_w;
-        p.check(x, panel.y + 176.0, 14.0, vd::STATUS_SUCCESS);
+        p.check(x, panel.y + 176.0, 14.0, vd::STATUS_SUCCESS());
         p.text(
             k,
             x + 26.0,
             panel.y + 190.0,
             ty::CAPTION,
-            vd::TEXT_TERTIARY,
+            vd::TEXT_TERTIARY(),
             false,
         );
         p.text(
@@ -905,7 +905,7 @@ fn launcher_home(p: &mut Painter, state: &SceneState) {
             x + 26.0,
             panel.y + 216.0,
             ty::LABEL,
-            vd::TEXT_PRIMARY,
+            vd::TEXT_PRIMARY(),
             false,
         );
     }
@@ -926,18 +926,18 @@ fn toggle(p: &mut Painter, x: f32, cy: f32, on: bool, state: &SceneState, node_i
     if on {
         p.gradient(
             track,
-            vd::SUNSET_STOPS,
+            vd::SUNSET_STOPS(),
             vd::SUNSET_ANGLE_DEG,
             vd::RADIUS_PILL,
         );
     } else {
-        p.rect(track, vd::SURFACE_HOVER, vd::RADIUS_PILL);
-        p.border(track, vd::BORDER_CONTROL, 1.0, vd::RADIUS_PILL, None);
+        p.rect(track, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
+        p.border(track, vd::BORDER_CONTROL(), 1.0, vd::RADIUS_PILL, None);
     }
     let knob = if on {
-        vd::TEXT_PRIMARY
+        vd::TEXT_PRIMARY()
     } else {
-        vd::TEXT_SECONDARY
+        vd::TEXT_SECONDARY()
     };
     p.rect(
         Rect::new(x + 4.0 + knob_x, cy - 10.0, 20.0, 20.0),
@@ -962,7 +962,7 @@ fn stepper(p: &mut Painter, right: f32, cy: f32, value: &str, text: Rgba) {
         right - 22.0,
         cy + 6.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.shape(
@@ -983,30 +983,30 @@ fn slider(
     node_id: u32,
 ) {
     let track = Rect::new(x, cy - 3.0, w, 6.0);
-    p.rect(track, vd::SURFACE_HOVER, vd::RADIUS_PILL);
+    p.rect(track, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
     let fill = Rect::new(x, cy - 3.0, w * value, 6.0);
     if sunset {
-        p.gradient(fill, vd::SUNSET_STOPS, 90.0, vd::RADIUS_PILL);
+        p.gradient(fill, vd::SUNSET_STOPS(), 90.0, vd::RADIUS_PILL);
     } else {
-        p.rect(fill, vd::ACCENT_CYAN, vd::RADIUS_PILL);
+        p.rect(fill, vd::ACCENT_CYAN(), vd::RADIUS_PILL);
     }
     let tick_x = x + w * default;
     p.rect(
         Rect::new(tick_x - 1.0, cy - 11.0, 2.0, 22.0),
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         1.0,
     );
     let kx = x + w * value;
     p.border(
         Rect::new(kx - 11.0, cy - 11.0, 22.0, 22.0),
-        vd::TEXT_PRIMARY.with_alpha(0),
+        vd::TEXT_PRIMARY().with_alpha(0),
         1.0,
         vd::RADIUS_PILL,
         Some((Rgba::hex(0x000000).with_alpha(120), 6.0)),
     );
     p.rect(
         Rect::new(kx - 11.0, cy - 11.0, 22.0, 22.0),
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         vd::RADIUS_PILL,
     );
     p.hit_slider(node_id, track, kx);
@@ -1016,16 +1016,16 @@ fn conflict_badge(p: &mut Painter, x: f32, cy: f32) -> f32 {
     p.shape(
         Rect::new(x, cy - 10.0, 20.0, 20.0),
         Shape::Octagon,
-        vd::STATUS_DANGER,
+        vd::STATUS_DANGER(),
     );
     p.rect(
         Rect::new(x + 9.0, cy - 6.0, 2.0, 8.0),
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         1.0,
     );
     p.rect(
         Rect::new(x + 9.0, cy + 4.0, 2.0, 2.0),
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         1.0,
     );
     let w = p.text(
@@ -1033,12 +1033,12 @@ fn conflict_badge(p: &mut Painter, x: f32, cy: f32) -> f32 {
         x + 30.0,
         cy + 5.0,
         ty::CAPTION,
-        vd::STATUS_DANGER_TEXT,
+        vd::STATUS_DANGER_TEXT(),
         false,
     );
     let fx = x + 30.0 + w;
-    let fw = p.text("Fix", fx, cy + 5.0, ty::CAPTION, vd::ACCENT_CYAN, false);
-    p.rect(Rect::new(fx, cy + 9.0, fw, 1.5), vd::ACCENT_CYAN, 0.0);
+    let fw = p.text("Fix", fx, cy + 5.0, ty::CAPTION, vd::ACCENT_CYAN(), false);
+    p.rect(Rect::new(fx, cy + 9.0, fw, 1.5), vd::ACCENT_CYAN(), 0.0);
     p.hit(
         node::FIX,
         Part::Button,
@@ -1056,20 +1056,20 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
     let (fw, fh) = (p.full_w(), p.full_h());
     p.rect(
         Rect::new(0.0, 0.0, fw, fh),
-        vd::SURFACE_VOID.with_alpha(120),
+        vd::SURFACE_VOID().with_alpha(120),
         0.0,
     );
     launcher_scrim(p);
     top_nav(p, 1, state);
 
     let rail = Rect::new(56.0, 116.0, 300.0, 868.0);
-    p.glass(rail, vd::GLASS_TINT_FULL, [vd::RADIUS_L; 4], 0.06);
+    p.glass(rail, vd::GLASS_TINT_FULL(), [vd::RADIUS_L; 4], 0.06);
     p.text(
         "GRAPHICS",
         rail.x + 24.0,
         rail.y + 44.0,
         ty::OVERLINE,
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         false,
     );
     let rail_items = [
@@ -1088,31 +1088,31 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
             48.0,
         );
         if i == 3 {
-            p.rect(r, vd::SURFACE_HOVER.with_alpha(230), vd::RADIUS_S);
+            p.rect(r, vd::SURFACE_HOVER().with_alpha(230), vd::RADIUS_S);
             p.gradient(
                 Rect::new(r.x, r.y + 10.0, 4.0, r.h - 20.0),
-                vd::SUNSET_STOPS,
+                vd::SUNSET_STOPS(),
                 180.0,
                 2.0,
             );
         }
         let color = if i == 3 {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         p.text(label, r.x + 20.0, r.y + 31.0, ty::LABEL, color, false);
         p.hit(node::RAIL_BASE + i as u32, Part::Row, r);
     }
 
     let main = Rect::new(376.0, 116.0, 900.0, 868.0);
-    p.glass(main, vd::GLASS_TINT_SHEET, [vd::RADIUS_L; 4], 0.08);
+    p.glass(main, vd::GLASS_TINT_SHEET(), [vd::RADIUS_L; 4], 0.08);
     p.text(
         "Frame Generation",
         main.x + 32.0,
         main.y + 52.0,
         ty::TITLE_L,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.text(
@@ -1120,13 +1120,13 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
         main.x + 32.0,
         main.y + 82.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         false,
     );
 
     let sw = Rect::new(main.right() - 32.0 - 236.0, main.y + 26.0, 236.0, 44.0);
-    p.rect(sw, vd::SURFACE_BASE.with_alpha(220), vd::RADIUS_PILL);
-    p.border(sw, vd::BORDER_STRONG, 1.0, vd::RADIUS_PILL, None);
+    p.rect(sw, vd::SURFACE_BASE().with_alpha(220), vd::RADIUS_PILL);
+    p.border(sw, vd::BORDER_STRONG(), 1.0, vd::RADIUS_PILL, None);
     let knob_x = spring_pos(
         SPRING_TOGGLE,
         (sw.x + 118.0) as f64,
@@ -1135,12 +1135,12 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
     );
     p.rect(
         Rect::new(knob_x, sw.y + 4.0, 114.0, 36.0),
-        vd::SURFACE_HOVER,
+        vd::SURFACE_HOVER(),
         vd::RADIUS_PILL,
     );
     p.border(
         Rect::new(knob_x, sw.y + 4.0, 114.0, 36.0),
-        vd::BORDER_CONTROL,
+        vd::BORDER_CONTROL(),
         1.0,
         vd::RADIUS_PILL,
         None,
@@ -1150,14 +1150,14 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
         sw.x + 61.0,
         sw.y + 28.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
     );
     p.text_center(
         "Advanced",
         sw.x + 175.0,
         sw.y + 28.0,
         ty::LABEL,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
     );
     p.hit(node::MODE_SWITCH, Part::Toggle, sw);
 
@@ -1166,7 +1166,7 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
         main.x + 32.0,
         main.y + 128.0,
         ty::OVERLINE,
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         false,
     );
     preset_strip(
@@ -1187,13 +1187,13 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
         state.t,
     );
     let fr = Rect::new(main.x + 16.0, focus_y, main.w - 32.0, row_h - 6.0);
-    p.rect(fr, vd::FOCUS_FILL, vd::RADIUS_M);
+    p.rect(fr, vd::FOCUS_FILL(), vd::RADIUS_M);
     p.border(
         fr,
-        vd::FOCUS_RING,
+        vd::FOCUS_RING(),
         2.0,
         vd::RADIUS_M,
-        Some((vd::FOCUS_GLOW, 12.0)),
+        Some((vd::FOCUS_GLOW(), 12.0)),
     );
 
     let lx = main.x + 40.0;
@@ -1210,21 +1210,21 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
         let cy = r.y + r.h * 0.5;
         let id = node::ROW_BASE + i;
         let sub = if i as usize == focused {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         if i > 0 {
             p.rect(
                 Rect::new(lx, r.y - 3.0, main.w - 80.0, 1.0),
-                vd::BORDER_HAIRLINE,
+                vd::BORDER_HAIRLINE(),
                 0.0,
             );
         }
         match i {
             0 => {
                 p.hit_stepper(id, r, split);
-                p.text("Upscaler", lx, cy + 6.0, ty::LABEL, vd::TEXT_PRIMARY, false);
+                p.text("Upscaler", lx, cy + 6.0, ty::LABEL, vd::TEXT_PRIMARY(), false);
                 stepper(p, rx, cy, "DLSS K · Quality", sub);
             }
             1 => {
@@ -1234,21 +1234,21 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
                     lx,
                     cy - 4.0,
                     ty::LABEL,
-                    vd::TEXT_PRIMARY,
+                    vd::TEXT_PRIMARY(),
                     false,
                 );
                 let w = p.text(FG_ROW_TEXT, lx, cy + 20.0, ty::CAPTION, sub, true);
-                p.check(lx + w + 8.0, cy + 7.0, 14.0, vd::STATUS_SUCCESS);
+                p.check(lx + w + 8.0, cy + 7.0, 14.0, vd::STATUS_SUCCESS());
                 let pill_label = "Skodar FG 2×";
                 let pw = p.measure(pill_label, ty::LABEL, false) + 28.0;
                 let pill = Rect::new(rx - 52.0 - 16.0 - pw, cy - 17.0, pw, 34.0);
-                p.border(pill, vd::ACCENT_CORAL, 1.5, vd::RADIUS_PILL, None);
+                p.border(pill, vd::ACCENT_CORAL(), 1.5, vd::RADIUS_PILL, None);
                 p.text(
                     pill_label,
                     pill.x + 14.0,
                     cy + 6.0,
                     ty::LABEL,
-                    vd::TEXT_PRIMARY,
+                    vd::TEXT_PRIMARY(),
                     false,
                 );
                 toggle(p, rx - 52.0, cy, true, state, id);
@@ -1260,7 +1260,7 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
                     lx,
                     cy - 4.0,
                     ty::LABEL,
-                    vd::TEXT_PRIMARY,
+                    vd::TEXT_PRIMARY(),
                     false,
                 );
                 conflict_badge(p, lx, cy + 16.0);
@@ -1273,10 +1273,10 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
                     lx,
                     cy + 6.0,
                     ty::LABEL,
-                    vd::TEXT_PRIMARY,
+                    vd::TEXT_PRIMARY(),
                     false,
                 );
-                p.text_right("65", rx, cy + 6.0, ty::LABEL, vd::TEXT_PRIMARY, true);
+                p.text_right("65", rx, cy + 6.0, ty::LABEL, vd::TEXT_PRIMARY(), true);
                 slider(
                     p,
                     split,
@@ -1295,7 +1295,7 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
                     lx,
                     cy + 6.0,
                     ty::LABEL,
-                    vd::TEXT_PRIMARY,
+                    vd::TEXT_PRIMARY(),
                     false,
                 );
                 toggle(p, rx - 52.0, cy, false, state, id);
@@ -1307,7 +1307,7 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
                     lx,
                     cy + 6.0,
                     ty::LABEL,
-                    vd::TEXT_PRIMARY,
+                    vd::TEXT_PRIMARY(),
                     false,
                 );
                 stepper(p, rx, cy, "High", sub);
@@ -1324,7 +1324,7 @@ fn launcher_graphics(p: &mut Painter, state: &SceneState) {
 }
 
 fn graphics_detail(p: &mut Painter, detail: Rect) {
-    p.glass(detail, vd::GLASS_TINT_SHEET, [vd::RADIUS_L; 4], 0.08);
+    p.glass(detail, vd::GLASS_TINT_SHEET(), [vd::RADIUS_L; 4], 0.08);
     let dx = detail.x + 28.0;
     let dw = detail.w - 56.0;
     p.text(
@@ -1332,7 +1332,7 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         dx,
         detail.y + 44.0,
         ty::OVERLINE,
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         false,
     );
     p.text(
@@ -1340,7 +1340,7 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         dx,
         detail.y + 82.0,
         ty::TITLE_M,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     let y = p.wrap(
@@ -1349,18 +1349,18 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         detail.y + 118.0,
         dw,
         ty::BODY,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
     );
     let body_h = p.wrapped_height(WHY_TEXT, dw - 40.0, ty::CAPTION);
     let why = Rect::new(dx, y + 24.0, dw, 52.0 + body_h + 12.0);
-    p.rect(why, vd::SURFACE_BASE.with_alpha(170), vd::RADIUS_M);
-    p.border(why, vd::BORDER_HAIRLINE, 1.0, vd::RADIUS_M, None);
+    p.rect(why, vd::SURFACE_BASE().with_alpha(170), vd::RADIUS_M);
+    p.border(why, vd::BORDER_HAIRLINE(), 1.0, vd::RADIUS_M, None);
     p.text(
         "Why?",
         why.x + 20.0,
         why.y + 36.0,
         ty::LABEL,
-        vd::ACCENT_CYAN,
+        vd::ACCENT_CYAN(),
         false,
     );
     p.hit(node::WHY, Part::Button, Rect::new(why.x, why.y, 90.0, 52.0));
@@ -1370,7 +1370,7 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         why.y + 64.0,
         why.w - 40.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
     );
     let perf_y = why.bottom() + 44.0;
     p.text(
@@ -1378,14 +1378,14 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         dx,
         perf_y,
         ty::OVERLINE,
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         false,
     );
     let bar = Rect::new(dx, perf_y + 20.0, dw, 14.0);
-    p.rect(bar, vd::SURFACE_HOVER, vd::RADIUS_PILL);
+    p.rect(bar, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
     p.gradient(
         Rect::new(bar.x, bar.y, bar.w * 0.18, bar.h),
-        vd::SUNSET_STOPS,
+        vd::SUNSET_STOPS(),
         90.0,
         vd::RADIUS_PILL,
     );
@@ -1394,7 +1394,7 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         dx,
         perf_y + 64.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     );
     p.text_right(
@@ -1402,7 +1402,7 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         dx + dw,
         perf_y + 64.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     );
     p.text(
@@ -1410,7 +1410,7 @@ fn graphics_detail(p: &mut Painter, detail: Rect) {
         dx,
         perf_y + 92.0,
         ty::CAPTION,
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         false,
     );
 }
@@ -1419,14 +1419,14 @@ fn hint_pill(p: &mut Painter) {
     p.set_screen_origin();
     let w = p.measure(HINT_PILL, ty::CAPTION, false) + 40.0;
     let r = Rect::new((p.full_w() - w) * 0.5, 28.0, w, 36.0);
-    p.rect(r, vd::SURFACE_VOID.with_alpha(HUD_ALPHA), vd::RADIUS_PILL);
-    p.border(r, vd::BORDER_STRONG, 1.0, vd::RADIUS_PILL, None);
+    p.rect(r, vd::SURFACE_VOID().with_alpha(HUD_ALPHA), vd::RADIUS_PILL);
+    p.border(r, vd::BORDER_STRONG(), 1.0, vd::RADIUS_PILL, None);
     p.text(
         HINT_PILL,
         r.x + 20.0,
         r.y + 24.0,
         ty::CAPTION,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
 }
@@ -1471,15 +1471,15 @@ fn pill_tag_with_icon(
 fn full_hud(p: &mut Painter) {
     p.set_screen_origin();
     let panel = Rect::new(32.0, 84.0, 452.0, 360.0);
-    p.rect(panel, vd::SURFACE_VOID.with_alpha(HUD_ALPHA), vd::RADIUS_M);
-    p.border(panel, vd::BORDER_STRONG, 1.0, vd::RADIUS_M, None);
+    p.rect(panel, vd::SURFACE_VOID().with_alpha(HUD_ALPHA), vd::RADIUS_M);
+    p.border(panel, vd::BORDER_STRONG(), 1.0, vd::RADIUS_M, None);
     let x = panel.x + 22.0;
     p.text(
         "F9 · FULLGRAPH",
         x,
         panel.y + 30.0,
         ty::OVERLINE,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         false,
     );
     p.text(
@@ -1487,7 +1487,7 @@ fn full_hud(p: &mut Painter) {
         x,
         panel.y + 62.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     );
     p.text(
@@ -1495,7 +1495,7 @@ fn full_hud(p: &mut Painter) {
         x,
         panel.y + 88.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         true,
     );
     p.text(
@@ -1503,19 +1503,19 @@ fn full_hud(p: &mut Painter) {
         x,
         panel.y + 112.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         true,
     );
 
     let graph = Rect::new(x, panel.y + 130.0, panel.w - 44.0, 120.0);
-    p.rect(graph, vd::SURFACE_BASE.with_alpha(200), vd::RADIUS_XS);
+    p.rect(graph, vd::SURFACE_BASE().with_alpha(200), vd::RADIUS_XS);
     let max_ms = 40.0;
     let to_y = |ms: f32| graph.bottom() - 6.0 - (ms / max_ms) * (graph.h - 12.0);
     for (ms, label) in [(16.67f32, "16.7"), (33.33, "33.3")] {
         let gy = to_y(ms);
         p.rect(
             Rect::new(graph.x + 44.0, gy - 0.5, graph.w - 52.0, 1.0),
-            vd::BORDER_CONTROL.with_alpha(150),
+            vd::BORDER_CONTROL().with_alpha(150),
             0.0,
         );
         p.text(
@@ -1523,7 +1523,7 @@ fn full_hud(p: &mut Painter) {
             graph.x + 6.0,
             gy + 4.0,
             ty::OVERLINE,
-            vd::TEXT_SECONDARY,
+            vd::TEXT_SECONDARY(),
             true,
         );
     }
@@ -1533,25 +1533,25 @@ fn full_hud(p: &mut Painter) {
         let a = [graph.x + 44.0 + i as f32 * step, to_y(samples[i])];
         let b = [graph.x + 44.0 + (i + 1) as f32 * step, to_y(samples[i + 1])];
         let c = if samples[i].max(samples[i + 1]) > 16.67 {
-            vd::STATUS_WARNING
+            vd::STATUS_WARNING()
         } else {
-            vd::ACCENT_CYAN
+            vd::ACCENT_CYAN()
         };
         p.segment(a, b, 2.0, c);
     }
 
     let vy = graph.bottom() + 30.0;
-    p.text("VRAM", x, vy, ty::CAPTION, vd::TEXT_SECONDARY, false);
+    p.text("VRAM", x, vy, ty::CAPTION, vd::TEXT_SECONDARY(), false);
     p.text_right(
         "9.8 / 32 GB",
         panel.right() - 22.0,
         vy,
         ty::CAPTION,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     );
     let bar = Rect::new(x, vy + 10.0, panel.w - 44.0, 8.0);
-    p.rect(bar, vd::SURFACE_HOVER, vd::RADIUS_PILL);
+    p.rect(bar, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
     p.rect(
         Rect::new(bar.x, bar.y, bar.w * 9.8 / 32.0, bar.h),
         vd::STATUS_INFO,
@@ -1560,20 +1560,20 @@ fn full_hud(p: &mut Painter) {
 
     let ty_ = vy + 34.0;
     let mut px = x;
-    px += pill_tag(p, px, ty_, "DLSS K", vd::ON_ACCENT, vd::ACCENT_CYAN) + 8.0;
-    px += pill_tag(p, px, ty_, "RT ON", vd::ON_ACCENT, vd::STATUS_EXPERIMENTAL) + 8.0;
-    let w = pill_tag_with_icon(p, px, ty_, "VRR", vd::ON_ACCENT, vd::STATUS_SUCCESS, 20.0);
-    p.check(px + w - 26.0, ty_ + 7.0, 12.0, vd::ON_ACCENT);
+    px += pill_tag(p, px, ty_, "DLSS K", vd::ON_ACCENT(), vd::ACCENT_CYAN()) + 8.0;
+    px += pill_tag(p, px, ty_, "RT ON", vd::ON_ACCENT(), vd::STATUS_EXPERIMENTAL) + 8.0;
+    let w = pill_tag_with_icon(p, px, ty_, "VRR", vd::ON_ACCENT(), vd::STATUS_SUCCESS(), 20.0);
+    p.check(px + w - 26.0, ty_ + 7.0, 12.0, vd::ON_ACCENT());
 }
 
 fn compact_hud(p: &mut Painter) {
     p.set_screen_origin();
     let r = Rect::new(32.0, 32.0, 290.0, 64.0);
-    p.rect(r, vd::SURFACE_VOID.with_alpha(HUD_ALPHA), vd::RADIUS_PILL);
-    p.border(r, vd::BORDER_STRONG, 1.0, vd::RADIUS_PILL, None);
+    p.rect(r, vd::SURFACE_VOID().with_alpha(HUD_ALPHA), vd::RADIUS_PILL);
+    p.border(r, vd::BORDER_STRONG(), 1.0, vd::RADIUS_PILL, None);
     p.rect(
         Rect::new(r.x + 22.0, r.y + 27.0, 10.0, 10.0),
-        vd::STATUS_SUCCESS,
+        vd::STATUS_SUCCESS(),
         vd::RADIUS_PILL,
     );
     p.text(
@@ -1581,7 +1581,7 @@ fn compact_hud(p: &mut Painter) {
         r.x + 44.0,
         r.y + 29.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     );
     p.text(
@@ -1589,7 +1589,7 @@ fn compact_hud(p: &mut Painter) {
         r.x + 44.0,
         r.y + 50.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         true,
     );
 }
@@ -1607,7 +1607,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
     let sheet = Rect::new(fw - sw, 0.0, sw, fh);
     p.glass(
         sheet,
-        vd::GLASS_TINT_SHEET,
+        vd::GLASS_TINT_SHEET(),
         [vd::RADIUS_L * 1.4, 0.0, 0.0, vd::RADIUS_L * 1.4],
         0.08,
     );
@@ -1619,7 +1619,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         x,
         76.0,
         ty::TITLE_L,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.text(
@@ -1627,31 +1627,31 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         x,
         104.0,
         ty::CAPTION,
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         false,
     );
 
     let tabs = ["Visual", "Display", "Perf"];
     let tab_w = inner / 3.0;
     let seg = Rect::new(x, 128.0, inner, 46.0);
-    p.rect(seg, vd::SURFACE_BASE.with_alpha(200), vd::RADIUS_PILL);
+    p.rect(seg, vd::SURFACE_BASE().with_alpha(200), vd::RADIUS_PILL);
     let tx = spring_pos(SPRING_FOCUS, (x + tab_w) as f64, x as f64, state.t);
     p.rect(
         Rect::new(tx + 4.0, 132.0, tab_w - 8.0, 38.0),
-        vd::SURFACE_HOVER,
+        vd::SURFACE_HOVER(),
         vd::RADIUS_PILL,
     );
     p.gradient(
         Rect::new(tx + tab_w * 0.5 - 18.0, 165.0, 36.0, 3.0),
-        vd::SUNSET_STOPS,
+        vd::SUNSET_STOPS(),
         90.0,
         1.5,
     );
     for (i, t) in tabs.iter().enumerate() {
         let c = if i == 0 {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         p.text_center(t, x + tab_w * (i as f32 + 0.5), 158.0, ty::LABEL, c);
         p.hit(
@@ -1672,19 +1672,19 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         let row = Rect::new(x - 16.0, y - 30.0, inner + 32.0, 80.0);
         let focused = i == 0;
         if focused {
-            p.rect(row, vd::FOCUS_FILL, vd::RADIUS_M);
+            p.rect(row, vd::FOCUS_FILL(), vd::RADIUS_M);
             p.border(
                 row,
-                vd::FOCUS_RING,
+                vd::FOCUS_RING(),
                 2.0,
                 vd::RADIUS_M,
-                Some((vd::FOCUS_GLOW, 12.0)),
+                Some((vd::FOCUS_GLOW(), 12.0)),
             );
         }
         let value_color = if focused {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         let vw = p.measure(value, ty::LABEL, true);
         p.hit_row(
@@ -1692,7 +1692,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
             Rect::new(row.x, row.y, row.w, 40.0),
             right - vw - 8.0,
         );
-        p.text(label, x, y, ty::LABEL, vd::TEXT_PRIMARY, false);
+        p.text(label, x, y, ty::LABEL, vd::TEXT_PRIMARY(), false);
         p.text_right(value, right, y, ty::LABEL, value_color, true);
         slider(
             p,
@@ -1709,7 +1709,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
     let fg_y = 226.0 + 3.0 * row_step + 12.0;
     p.rect(
         Rect::new(x, fg_y - 24.0, inner, 1.0),
-        vd::BORDER_HAIRLINE,
+        vd::BORDER_HAIRLINE(),
         0.0,
     );
     p.text(
@@ -1717,7 +1717,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         x,
         fg_y + 16.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     let label = "Skodar FG 2×";
@@ -1730,7 +1730,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
     let pill = Rect::new(right - pw, fg_y - 8.0, pw, 36.0);
     p.gradient(
         pill,
-        vd::SUNSET_STOPS,
+        vd::SUNSET_STOPS(),
         vd::SUNSET_ANGLE_DEG,
         vd::RADIUS_PILL,
     );
@@ -1739,7 +1739,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         pill.x + 15.0,
         fg_y + 16.0,
         ty::LABEL,
-        vd::ON_ACCENT,
+        vd::ON_ACCENT(),
         false,
     );
     p.text(
@@ -1747,7 +1747,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         x,
         fg_y + 46.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         true,
     );
 
@@ -1755,16 +1755,16 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
     let cmp_y = bar.y - 36.0;
     p.rect(
         Rect::new(x, cmp_y - 28.0, inner, 1.0),
-        vd::BORDER_HAIRLINE,
+        vd::BORDER_HAIRLINE(),
         0.0,
     );
-    let kw = p.keycap("X", x, cmp_y, vd::TEXT_PRIMARY);
+    let kw = p.keycap("X", x, cmp_y, vd::TEXT_PRIMARY());
     p.text(
         "Hold",
         x + kw + 10.0,
         cmp_y + 6.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         false,
     );
     let hw = p.measure("Hold", ty::CAPTION, false);
@@ -1773,7 +1773,7 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         x + kw + 16.0 + hw,
         cmp_y + 6.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.hit(
@@ -1782,21 +1782,21 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         Rect::new(x, cmp_y - 18.0, kw + 16.0 + hw + cw, 36.0),
     );
 
-    p.rect(bar, vd::STATUS_WARNING.with_alpha(30), vd::RADIUS_M);
+    p.rect(bar, vd::STATUS_WARNING().with_alpha(30), vd::RADIUS_M);
     p.border(
         bar,
-        vd::STATUS_WARNING.with_alpha(150),
+        vd::STATUS_WARNING().with_alpha(150),
         1.0,
         vd::RADIUS_M,
         None,
     );
-    p.restart_icon(bar.x + 36.0, bar.y + 46.0, 11.0, vd::STATUS_WARNING);
+    p.restart_icon(bar.x + 36.0, bar.y + 46.0, 11.0, vd::STATUS_WARNING());
     p.text(
         "Restart pending",
         bar.x + 64.0,
         bar.y + 40.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.text(
@@ -1804,18 +1804,18 @@ fn quicksheet(p: &mut Painter, state: &SceneState) {
         bar.x + 64.0,
         bar.y + 66.0,
         ty::CAPTION,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     let bw = p.measure("Restart", ty::LABEL, false) + 36.0;
     let btn = Rect::new(bar.right() - 20.0 - bw, bar.y + 26.0, bw, 40.0);
-    p.rect(btn, vd::STATUS_WARNING, vd::RADIUS_PILL);
+    p.rect(btn, vd::STATUS_WARNING(), vd::RADIUS_PILL);
     p.text(
         "Restart",
         btn.x + 18.0,
         btn.y + 27.0,
         ty::LABEL,
-        vd::ON_ACCENT,
+        vd::ON_ACCENT(),
         false,
     );
     p.hit(node::RESTART, Part::Button, btn);
@@ -2179,7 +2179,7 @@ mod tests {
             p.begin_slot(SLOT_MIDDLE);
             p.glass(
                 Rect::new(-40.0, -40.0, 400.0, 200.0),
-                vd::GLASS_TINT_FULL,
+                vd::GLASS_TINT_FULL(),
                 [8.0; 4],
                 1.0,
             );
@@ -2218,7 +2218,7 @@ mod tests {
         let mut p = Painter::new(&mut packet, &mut text);
         p.begin_slot(SLOT_MIDDLE);
         for _ in 0..crate::primitives::MAX_QUADS + 3 {
-            p.rect(Rect::new(0.0, 0.0, 1.0, 1.0), vd::TEXT_PRIMARY, 0.0);
+            p.rect(Rect::new(0.0, 0.0, 1.0, 1.0), vd::TEXT_PRIMARY(), 0.0);
         }
         assert_eq!(p.error(), Some(PacketError::QuadsFull));
         assert_eq!(packet.quads().len(), crate::primitives::MAX_QUADS);
@@ -2243,7 +2243,7 @@ mod tests {
                     line: size,
                     semibold: true,
                 },
-                vd::TEXT_PRIMARY,
+                vd::TEXT_PRIMARY(),
                 false,
             );
             size += 9.0;

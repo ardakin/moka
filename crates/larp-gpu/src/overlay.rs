@@ -295,22 +295,80 @@ impl Look {
     }
 }
 
-const BACKGROUND: [u8; 3] = [16, 18, 24];
-const BORDER: [u8; 3] = [58, 74, 102];
-const TITLE_BAND: [u8; 3] = [26, 32, 46];
-const SELECTED_BAND: [u8; 3] = [36, 54, 86];
-const RULE: [u8; 3] = [46, 54, 70];
-const MARK: [u8; 3] = [238, 241, 246];
+/// The legacy menu's and the F9 HUD's colours: their own when no launcher theme is set
+/// (`LARP_OVERLAY_THEME`), else the theme's, so they match the F10 menu and the launcher.
+pub(crate) struct Colours {
+    pub(crate) background: [u8; 3],
+    pub(crate) border: [u8; 3],
+    pub(crate) title_band: [u8; 3],
+    pub(crate) selected_band: [u8; 3],
+    pub(crate) rule: [u8; 3],
+    pub(crate) mark: [u8; 3],
+    pub(crate) heading: [u8; 3],
+    pub(crate) text: [u8; 3],
+    pub(crate) dim: [u8; 3],
+    pub(crate) value: [u8; 3],
+    pub(crate) fixed: [u8; 3],
+    pub(crate) now: [u8; 3],
+    pub(crate) later: [u8; 3],
+}
+
+fn rgb(c: larp_ui::theme::Rgba) -> [u8; 3] {
+    [c.r, c.g, c.b]
+}
+
+impl Colours {
+    pub(crate) fn from_palette(p: &larp_ui::theme::Palette) -> Self {
+        if *p == larp_ui::theme::Palette::LMB {
+            return Self {
+                background: [16, 18, 24],
+                border: [58, 74, 102],
+                title_band: [26, 32, 46],
+                selected_band: [36, 54, 86],
+                rule: [46, 54, 70],
+                mark: [238, 241, 246],
+                heading: [238, 241, 246],
+                text: [214, 220, 230],
+                dim: [128, 138, 152],
+                value: [146, 210, 255],
+                fixed: [228, 182, 100],
+                now: [132, 204, 148],
+                later: [212, 170, 112],
+            };
+        }
+        Self {
+            background: rgb(p.surface_base),
+            border: rgb(p.border_strong),
+            title_band: rgb(p.surface_raised),
+            selected_band: rgb(p.surface_hover.mix_srgb(p.accent, 0.2)),
+            rule: rgb(p.border_hairline),
+            mark: rgb(p.text_primary),
+            heading: rgb(p.text_primary),
+            text: rgb(p.text_primary.mix_srgb(p.text_secondary, 0.12)),
+            dim: rgb(p.text_secondary),
+            value: rgb(p.accent),
+            fixed: rgb(p.warning),
+            now: rgb(p.success),
+            later: rgb(p.warning),
+        }
+    }
+}
+
+fn colours() -> &'static Colours {
+    static COLOURS: std::sync::OnceLock<Colours> = std::sync::OnceLock::new();
+    COLOURS.get_or_init(|| Colours::from_palette(larp_ui::theme::palette()))
+}
 
 fn tone(tone: Tone) -> [u8; 3] {
+    let c = colours();
     match tone {
-        Tone::Heading => [238, 241, 246],
-        Tone::Text => [214, 220, 230],
-        Tone::Dim => [128, 138, 152],
-        Tone::Value => [146, 210, 255],
-        Tone::Fixed => [228, 182, 100],
-        Tone::Now => [132, 204, 148],
-        Tone::Later => [212, 170, 112],
+        Tone::Heading => c.heading,
+        Tone::Text => c.text,
+        Tone::Dim => c.dim,
+        Tone::Value => c.value,
+        Tone::Fixed => c.fixed,
+        Tone::Now => c.now,
+        Tone::Later => c.later,
         Tone::Rgb(colour) => colour,
     }
 }
@@ -369,7 +427,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
     let px = |v: u32| look.px(v);
     let (width, height) = (px(w).max(1), px(h).max(1));
     let one = px(1).max(1);
-    let mut pixels = vec![BACKGROUND; (width * height) as usize];
+    let mut pixels = vec![colours().background; (width * height) as usize];
     let mut fill = |x0: u32, y0: u32, x1: u32, y1: u32, colour: [u8; 3]| {
         let (x0, x1) = (x0.min(width), x1.min(width));
         for y in y0..y1.min(height) {
@@ -380,10 +438,10 @@ fn raster(panel: &Panel, look: Look) -> Picture {
         }
     };
     if look.border {
-        fill(0, 0, width, one, BORDER);
-        fill(0, height - one, width, height, BORDER);
-        fill(0, 0, one, height, BORDER);
-        fill(width - one, 0, width, height, BORDER);
+        fill(0, 0, width, one, colours().border);
+        fill(0, height - one, width, height, colours().border);
+        fill(0, 0, one, height, colours().border);
+        fill(width - one, 0, width, height, colours().border);
     }
     let mut y = top(panel, &look);
     // Text, drawn once the bands are down: column, top before scaling, the
@@ -393,18 +451,18 @@ fn raster(panel: &Panel, look: Look) -> Picture {
         let rh = row_height(&row.band, &look);
         let (y0, y1) = (px(y), px(y + rh));
         match &row.band {
-            Band::Title => fill(one, y0, width - one, y1, TITLE_BAND),
-            Band::Selected => fill(px(look.margin / 2), y0, width - px(look.margin / 2), y1, SELECTED_BAND),
+            Band::Title => fill(one, y0, width - one, y1, colours().title_band),
+            Band::Selected => fill(px(look.margin / 2), y0, width - px(look.margin / 2), y1, colours().selected_band),
             Band::Rule => {
                 let line = px(y + rh / 2);
-                fill(px(look.margin), line, width - px(look.margin), line + one, RULE);
+                fill(px(look.margin), line, width - px(look.margin), line + one, colours().rule);
             }
             Band::Bars(bars) => {
                 // A baseline, and the bars standing on it in slots of three
                 // (two of bar, one of gap) before scaling.
                 let (left, right) = (look.margin, w - look.margin);
                 let base = y + rh - 1;
-                fill(px(left), px(base), px(right), y1, RULE);
+                fill(px(left), px(base), px(right), y1, colours().rule);
                 let shown = bars.len().min(((right - left) / 3) as usize);
                 let mut x = right - shown as u32 * 3;
                 for &(tall, tone_of) in &bars[bars.len() - shown..] {
@@ -419,7 +477,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
                 let (left, right) = (px(look.margin), px(w - look.margin));
                 let (top, bottom) = (px(y + 1), px(y + 1 + u32::from(*thick)));
                 let bottom = bottom.max(top + 1);
-                fill(left, top, right, bottom, RULE);
+                fill(left, top, right, bottom, colours().rule);
                 let along = |at: u64| left + (at * u64::from(right - left) / u64::from(u16::MAX)) as u32;
                 let mut at = 0u64;
                 for &(len, colour) in parts {
@@ -429,7 +487,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
                 }
                 if let Some(mark) = mark {
                     let x = along(u64::from(*mark)).min(right - one);
-                    fill(x, y0, x + one, y1, MARK);
+                    fill(x, y0, x + one, y1, colours().mark);
                 }
                 y += rh;
                 continue;
@@ -1223,6 +1281,22 @@ mod copy {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn overlay_keeps_its_colours_without_a_launcher_theme() {
+        let c = super::Colours::from_palette(&larp_ui::theme::Palette::LMB);
+        assert_eq!(c.background, [16, 18, 24]);
+        assert_eq!(c.value, [146, 210, 255]);
+    }
+
+    #[test]
+    fn overlay_follows_the_launcher_theme() {
+        let p = larp_ui::theme::Palette::from_theme(Some("moka;bg=#0f0e13;accent=#ff5fa2;fg=#f4f1f7"));
+        let c = super::Colours::from_palette(&p);
+        assert_eq!(c.background, [0x0f, 0x0e, 0x13]);
+        assert_eq!(c.value, [0xff, 0x5f, 0xa2]);
+        assert_eq!(c.heading, [0xf4, 0xf1, 0xf7]);
+    }
+
     use super::{Band, PLACES, Panel, Place, Row, Span, Tone, recorded};
 
     #[test]

@@ -44,7 +44,10 @@ const PILL_PLATE: f32 = 0.9;
 const PILL_TINT: f32 = 0.063;
 pub const BOX_FRACTION: f32 = 0.30;
 pub const BOX_MARGIN: f32 = 24.0;
-pub const OBSIDIAN: Rgba = vd::SURFACE_VOID.with_alpha(224);
+#[allow(non_snake_case)]
+pub fn OBSIDIAN() -> Rgba {
+    vd::SURFACE_VOID().with_alpha(224)
+}
 
 pub fn box_width(full_w: f32) -> f32 {
     (full_w * BOX_FRACTION)
@@ -56,9 +59,9 @@ pub fn box_width(full_w: f32) -> f32 {
 pub fn delta_label(delta: f32) -> Option<(Line<16>, Rgba)> {
     let n = delta.round();
     if n >= 1.0 {
-        Some((Line::format(format_args!("+{n:.0} FPS")), vd::STATUS_SUCCESS))
+        Some((Line::format(format_args!("+{n:.0} FPS")), vd::STATUS_SUCCESS()))
     } else if n <= -1.0 {
-        Some((Line::format(format_args!("-{:.0} FPS", -n)), vd::ACCENT_CORAL))
+        Some((Line::format(format_args!("-{:.0} FPS", -n)), vd::ACCENT_CORAL()))
     } else {
         None
     }
@@ -74,9 +77,9 @@ pub enum Tone {
 impl Tone {
     fn color(self) -> Rgba {
         match self {
-            Tone::Strong => vd::TEXT_PRIMARY,
-            Tone::Muted => vd::TEXT_SECONDARY,
-            Tone::Faint => vd::TEXT_TERTIARY,
+            Tone::Strong => vd::TEXT_PRIMARY(),
+            Tone::Muted => vd::TEXT_SECONDARY(),
+            Tone::Faint => vd::TEXT_TERTIARY(),
         }
     }
 }
@@ -254,8 +257,8 @@ fn sheet(p: &mut Painter, v: &View) {
         (level * 2.5).min(1.0)
     });
     let radius = vd::RADIUS_L * 1.4;
-    p.glass(sheet, OBSIDIAN, [radius; 4], 0.08);
-    p.border(sheet, vd::BORDER_HAIRLINE, 1.0, radius, None);
+    p.glass(sheet, OBSIDIAN(), [radius; 4], 0.08);
+    p.border(sheet, vd::BORDER_HAIRLINE(), 1.0, radius, None);
     p.gradient(
         Rect::new(sheet.x, sheet.y + radius, 1.0, sheet.h * 0.6),
         [faded(WHITE, 0.30), faded(WHITE, 0.10), faded(WHITE, 0.0)],
@@ -319,7 +322,7 @@ fn sheet(p: &mut Painter, v: &View) {
     );
     p.rect(
         Rect::new(x, footer_top, right - x, 1.0),
-        vd::BORDER_HAIRLINE,
+        vd::BORDER_HAIRLINE(),
         0.0,
     );
     glyph_bar(p, v, x, footer_top + FOOTER_H * 0.5);
@@ -338,10 +341,10 @@ fn footer_button(p: &mut Painter, v: &View, r: Rect, slot: usize, label: &str, n
     if v.sheet_open && v.focus_visible && v.focus == slot {
         focus_frame(p, r);
     } else {
-        p.rect(r, faded(vd::SURFACE_BASE, 0.85), vd::RADIUS_PILL);
-        p.border(r, vd::BORDER_STRONG, 1.0, vd::RADIUS_PILL, None);
+        p.rect(r, faded(vd::SURFACE_BASE(), 0.85), vd::RADIUS_PILL);
+        p.border(r, vd::BORDER_STRONG(), 1.0, vd::RADIUS_PILL, None);
     }
-    p.text_center(label, r.x + r.w * 0.5, r.y + r.h * 0.5 + 5.0, FOOTER_TYPE, vd::TEXT_PRIMARY);
+    p.text_center(label, r.x + r.w * 0.5, r.y + r.h * 0.5 + 5.0, FOOTER_TYPE, vd::TEXT_PRIMARY());
     p.hit(node, Part::Button, r);
 }
 
@@ -358,10 +361,10 @@ fn header(p: &mut Painter, v: &View, x: f32, right: f32) {
         x,
         54.0,
         ty::OVERLINE,
-        vd::ACCENT_CYAN,
+        vd::ACCENT_CYAN(),
         false,
     );
-    p.text("Graphics", x, 88.0, ty::TITLE_L, vd::TEXT_PRIMARY, false);
+    p.text("Graphics", x, 88.0, ty::TITLE_L, vd::TEXT_PRIMARY(), false);
     let rate_left = rate_badge(p, v, right, 114.0);
     let long = display_line(&v.display, true);
     let fits = x + p.measure(long.as_str(), ty::CAPTION, true) + GAP <= rate_left;
@@ -375,29 +378,29 @@ fn header(p: &mut Painter, v: &View, x: f32, right: f32) {
         x,
         114.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         true,
     );
 
     let labels = ["Simple", "Advanced"];
     let seg_w = 104.0;
     let seg = Rect::new(right - seg_w * 2.0, 58.0, seg_w * 2.0, 38.0);
-    p.rect(seg, faded(vd::SURFACE_BASE, 0.85), vd::RADIUS_PILL);
-    p.border(seg, vd::BORDER_HAIRLINE, 1.0, vd::RADIUS_PILL, None);
+    p.rect(seg, faded(vd::SURFACE_BASE(), 0.85), vd::RADIUS_PILL);
+    p.border(seg, vd::BORDER_HAIRLINE(), 1.0, vd::RADIUS_PILL, None);
     let knob = Rect::new(
         seg.x + 3.0 + seg_w * v.mode_pos.clamp(0.0, 1.0),
         seg.y + 3.0,
         seg_w - 6.0,
         seg.h - 6.0,
     );
-    p.rect(knob, vd::SURFACE_HOVER, vd::RADIUS_PILL);
-    p.border(knob, vd::BORDER_STRONG, 1.0, vd::RADIUS_PILL, None);
+    p.rect(knob, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
+    p.border(knob, vd::BORDER_STRONG(), 1.0, vd::RADIUS_PILL, None);
     for (i, label) in labels.iter().enumerate() {
         let active = (i == 1) == (v.mode == ViewMode::Advanced);
         let color = if active {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         let cx = seg.x + seg_w * (i as f32 + 0.5);
         p.text_center(label, cx, seg.y + 25.0, ty::CAPTION, color);
@@ -437,7 +440,7 @@ fn rate_badge(p: &mut Painter, v: &View, right: f32, baseline: f32) -> f32 {
     if let Some((label, color)) = v.fps_delta.and_then(delta_label) {
         let w = p.measure(label.as_str(), ty::CAPTION, true) + 20.0;
         let pill = Rect::new(right - w, baseline - 17.0, w, 24.0);
-        p.rect(pill, faded(vd::SURFACE_VOID, PILL_PLATE), vd::RADIUS_PILL);
+        p.rect(pill, faded(vd::SURFACE_VOID(), PILL_PLATE), vd::RADIUS_PILL);
         p.rect(pill, faded(color, PILL_TINT), vd::RADIUS_PILL);
         p.text(label.as_str(), pill.x + 10.0, baseline, ty::CAPTION, color, true);
         edge = pill.x - 8.0;
@@ -447,20 +450,20 @@ fn rate_badge(p: &mut Painter, v: &View, right: f32, baseline: f32) -> f32 {
         edge,
         baseline,
         ty::CAPTION,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     )
 }
 
 fn blurb_card(p: &mut Painter, id: SettingId, r: Rect) {
-    p.rect(r, faded(vd::SURFACE_BASE, 0.85), vd::RADIUS_M);
-    p.border(r, vd::BORDER_HAIRLINE, 1.0, vd::RADIUS_M, None);
+    p.rect(r, faded(vd::SURFACE_BASE(), 0.85), vd::RADIUS_M);
+    p.border(r, vd::BORDER_HAIRLINE(), 1.0, vd::RADIUS_M, None);
     p.push_clip(r);
     let spec = id.spec();
     let x = r.x + 16.0;
-    p.text(spec.label, x, r.y + 28.0, ty::LABEL, vd::TEXT_PRIMARY, false);
-    p.text(spec.blurb[0], x, r.y + 52.0, ty::CAPTION, vd::TEXT_SECONDARY, false);
-    p.text(spec.blurb[1], x, r.y + 74.0, ty::CAPTION, vd::TEXT_SECONDARY, false);
+    p.text(spec.label, x, r.y + 28.0, ty::LABEL, vd::TEXT_PRIMARY(), false);
+    p.text(spec.blurb[0], x, r.y + 52.0, ty::CAPTION, vd::TEXT_SECONDARY(), false);
+    p.text(spec.blurb[1], x, r.y + 74.0, ty::CAPTION, vd::TEXT_SECONDARY(), false);
     p.pop_clip();
 }
 
@@ -480,7 +483,7 @@ fn tabs(p: &mut Painter, v: &View, x: f32, right: f32) {
         xs[i + 1] = xs[i] + widths[i];
     }
     let bar = Rect::new(x, y, inner, h);
-    p.rect(bar, faded(vd::SURFACE_BASE, 0.85), vd::RADIUS_PILL);
+    p.rect(bar, faded(vd::SURFACE_BASE(), 0.85), vd::RADIUS_PILL);
     let pos = v.tab_pos.clamp(0.0, 3.0);
     let (i0, frac) = (pos.floor() as usize, pos.fract());
     let i1 = (i0 + 1).min(3);
@@ -488,20 +491,20 @@ fn tabs(p: &mut Painter, v: &View, x: f32, right: f32) {
     let iw = lerp(widths[i0], widths[i1], frac);
     p.rect(
         Rect::new(ix + 3.0, y + 3.0, iw - 6.0, h - 6.0),
-        vd::SURFACE_HOVER,
+        vd::SURFACE_HOVER(),
         vd::RADIUS_PILL,
     );
     p.gradient(
         Rect::new(ix + iw * 0.5 - 16.0, y + h - 7.0, 32.0, 3.0),
-        vd::SUNSET_STOPS,
+        vd::SUNSET_STOPS(),
         90.0,
         1.5,
     );
     for (i, tab) in Tab::ALL.iter().enumerate() {
         let color = if *tab == v.tab {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         p.text_center(
             tab.label(),
@@ -522,9 +525,9 @@ const LOCKED: &str = "Set at launch";
 
 fn when_color(w: When) -> Rgba {
     match w {
-        When::Now => vd::STATUS_SUCCESS,
+        When::Now => vd::STATUS_SUCCESS(),
         When::Reset => vd::STATUS_INFO,
-        When::Start => vd::STATUS_WARNING,
+        When::Start => vd::STATUS_WARNING(),
     }
 }
 
@@ -532,29 +535,29 @@ fn octagon(p: &mut Painter, x: f32, cy: f32, size: f32) {
     p.shape(
         Rect::new(x, cy - size * 0.5, size, size),
         Shape::Octagon,
-        vd::STATUS_DANGER,
+        vd::STATUS_DANGER(),
     );
     let bar = (size * 0.11).max(2.0);
     p.rect(
         Rect::new(x + (size - bar) * 0.5, cy - size * 0.28, bar, size * 0.36),
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         1.0,
     );
     p.rect(
         Rect::new(x + (size - bar) * 0.5, cy + size * 0.16, bar, bar),
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         1.0,
     );
 }
 
 fn focus_frame(p: &mut Painter, r: Rect) {
-    p.rect(r, vd::FOCUS_FILL, vd::RADIUS_M);
+    p.rect(r, vd::FOCUS_FILL(), vd::RADIUS_M);
     p.border(
         r,
-        vd::FOCUS_RING,
+        vd::FOCUS_RING(),
         2.0,
         vd::RADIUS_M,
-        Some((vd::FOCUS_GLOW, 12.0)),
+        Some((vd::FOCUS_GLOW(), 12.0)),
     );
 }
 
@@ -575,33 +578,33 @@ fn rows(p: &mut Painter, v: &View, x: f32, right: f32, scroll: f32) {
         let focused = ring && i == v.focus;
         let hovered = v.sheet_open && v.hover == Some(i);
         if hovered && !focused {
-            p.rect(row, vd::SURFACE_HOVER, vd::RADIUS_M);
+            p.rect(row, vd::SURFACE_HOVER(), vd::RADIUS_M);
         }
         let flash = v.flash[id.index()];
         if flash > 0.01 {
             p.border(
                 row,
-                faded(vd::ACCENT_CYAN, 0.95 * flash),
+                faded(vd::ACCENT_CYAN(), 0.95 * flash),
                 2.0,
                 vd::RADIUS_M,
-                Some((faded(vd::ACCENT_CYAN, 0.3 * flash), 10.0)),
+                Some((faded(vd::ACCENT_CYAN(), 0.3 * flash), 10.0)),
             );
         } else if i + 1 < n && !focused && !hovered && !(ring && i + 1 == v.focus) && v.hover != Some(i + 1) {
             p.rect(
                 Rect::new(x, row.bottom() + 2.0, inner, 1.0),
-                faded(vd::BORDER_HAIRLINE, 0.7),
+                faded(vd::BORDER_HAIRLINE(), 0.7),
                 0.0,
             );
         }
         let spec = id.spec();
-        let lw = p.text(spec.label, x, y + 27.0, ty::LABEL, vd::TEXT_PRIMARY, false);
+        let lw = p.text(spec.label, x, y + 27.0, ty::LABEL, vd::TEXT_PRIMARY(), false);
         if v.conflicts.involves(id) {
             octagon(p, x + lw + 10.0, y + 21.0, 18.0);
         }
         let locked = v.locked & 1 << id.index() != 0;
         let when = v.effective[id.index()];
         let (wc, badge) = if locked {
-            (vd::TEXT_TERTIARY, LOCKED)
+            (vd::TEXT_TERTIARY(), LOCKED)
         } else {
             (when_color(when), when.badge())
         };
@@ -610,15 +613,15 @@ fn rows(p: &mut Painter, v: &View, x: f32, right: f32, scroll: f32) {
 
         let cy = y + 27.0;
         let value_color = if focused || hovered {
-            vd::TEXT_PRIMARY
+            vd::TEXT_PRIMARY()
         } else {
-            vd::TEXT_SECONDARY
+            vd::TEXT_SECONDARY()
         };
         let n = node::ROW_BASE + id.index() as u32;
         p.hit(n, Part::Label, row);
         match spec.control {
             _ if locked => {
-                p.text_right(v.settings.label(id), right, cy + 6.0, ty::LABEL, vd::TEXT_TERTIARY, false);
+                p.text_right(v.settings.label(id), right, cy + 6.0, ty::LABEL, vd::TEXT_TERTIARY(), false);
             }
             Control::Toggle => {
                 let track = toggle(p, right, cy, v.settings.is_on(id));
@@ -664,19 +667,19 @@ fn toggle(p: &mut Painter, right: f32, cy: f32, on: bool) -> Rect {
     if on {
         p.gradient(
             track,
-            vd::SUNSET_STOPS,
+            vd::SUNSET_STOPS(),
             vd::SUNSET_ANGLE_DEG,
             vd::RADIUS_PILL,
         );
     } else {
-        p.rect(track, vd::SURFACE_HOVER, vd::RADIUS_PILL);
-        p.border(track, vd::BORDER_CONTROL, 1.0, vd::RADIUS_PILL, None);
+        p.rect(track, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
+        p.border(track, vd::BORDER_CONTROL(), 1.0, vd::RADIUS_PILL, None);
     }
     let kx = if on { track.x + 28.0 } else { track.x + 4.0 };
     let knob = if on {
-        vd::TEXT_PRIMARY
+        vd::TEXT_PRIMARY()
     } else {
-        vd::TEXT_SECONDARY
+        vd::TEXT_SECONDARY()
     };
     p.rect(Rect::new(kx, cy - 10.0, 20.0, 20.0), knob, vd::RADIUS_PILL);
     track
@@ -684,10 +687,10 @@ fn toggle(p: &mut Painter, right: f32, cy: f32, on: bool) -> Rect {
 
 fn stepper(p: &mut Painter, right: f32, cy: f32, value: &str, color: Rgba) -> (Rect, Rect) {
     let right_arrow = Rect::new(right - 9.0, cy - 7.0, 9.0, 14.0);
-    p.shape(right_arrow, Shape::TriangleRight, vd::TEXT_SECONDARY);
+    p.shape(right_arrow, Shape::TriangleRight, vd::TEXT_SECONDARY());
     let x = p.text_right(value, right - 22.0, cy + 6.0, ty::LABEL, color, false);
     let left_arrow = Rect::new(x - 22.0, cy - 7.0, 9.0, 14.0);
-    p.shape(left_arrow, Shape::TriangleLeft, vd::TEXT_SECONDARY);
+    p.shape(left_arrow, Shape::TriangleLeft, vd::TEXT_SECONDARY());
     (left_arrow, right_arrow)
 }
 
@@ -710,23 +713,23 @@ fn slider(
     let d = id.spec().default as f32 / steps;
     p.rect(
         Rect::new(x, cy - 3.0, w, 6.0),
-        vd::SURFACE_HOVER,
+        vd::SURFACE_HOVER(),
         vd::RADIUS_PILL,
     );
     p.rect(
         Rect::new(x, cy - 3.0, w * f, 6.0),
-        vd::ACCENT_CYAN,
+        vd::ACCENT_CYAN(),
         vd::RADIUS_PILL,
     );
     p.rect(
         Rect::new(x + w * d - 1.0, cy - 9.0, 2.0, 18.0),
-        vd::TEXT_TERTIARY,
+        vd::TEXT_TERTIARY(),
         1.0,
     );
     let kx = x + w * f;
     p.rect(
         Rect::new(kx - 9.0, cy - 9.0, 18.0, 18.0),
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         vd::RADIUS_PILL,
     );
     (Rect::new(x, cy - 3.0, w, 6.0), kx)
@@ -736,9 +739,9 @@ fn conflict_card(p: &mut Painter, v: &View, r: Rect) {
     let Some(c) = v.conflicts.first() else {
         return;
     };
-    p.rect(r, faded(vd::SURFACE_VOID, 0.55), vd::RADIUS_M);
-    p.rect(r, faded(vd::STATUS_DANGER, 0.10), vd::RADIUS_M);
-    p.border(r, faded(vd::STATUS_DANGER, 0.55), 1.0, vd::RADIUS_M, None);
+    p.rect(r, faded(vd::SURFACE_VOID(), 0.55), vd::RADIUS_M);
+    p.rect(r, faded(vd::STATUS_DANGER(), 0.10), vd::RADIUS_M);
+    p.border(r, faded(vd::STATUS_DANGER(), 0.55), 1.0, vd::RADIUS_M, None);
     octagon(p, r.x + 18.0, r.y + 30.0, 24.0);
     let more = v.conflicts.count().saturating_sub(1);
     let title: Line<80> = if more > 0 {
@@ -751,7 +754,7 @@ fn conflict_card(p: &mut Painter, v: &View, r: Rect) {
         r.x + 54.0,
         r.y + 36.0,
         ty::LABEL,
-        vd::STATUS_DANGER_TEXT,
+        vd::STATUS_DANGER_TEXT(),
         false,
     );
     let why_x = r.x + 54.0;
@@ -760,7 +763,7 @@ fn conflict_card(p: &mut Painter, v: &View, r: Rect) {
         why_x,
         r.y + 72.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     p.text(
@@ -768,7 +771,7 @@ fn conflict_card(p: &mut Painter, v: &View, r: Rect) {
         why_x + ww + 8.0,
         r.y + 72.0,
         ty::CAPTION,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         false,
     );
 
@@ -777,18 +780,18 @@ fn conflict_card(p: &mut Painter, v: &View, r: Rect) {
     let pill = Rect::new(r.right() - 16.0 - lw - 32.0, r.y + 12.0, lw + 32.0, 36.0);
     p.border(
         pill,
-        faded(vd::ACCENT_CYAN, 0.0),
+        faded(vd::ACCENT_CYAN(), 0.0),
         1.0,
         vd::RADIUS_PILL,
-        Some((faded(vd::ACCENT_CYAN, 0.45), 10.0)),
+        Some((faded(vd::ACCENT_CYAN(), 0.45), 10.0)),
     );
-    p.rect(pill, vd::ACCENT_CYAN, vd::RADIUS_PILL);
+    p.rect(pill, vd::ACCENT_CYAN(), vd::RADIUS_PILL);
     p.text(
         label,
         pill.x + 16.0,
         pill.y + 24.0,
         ty::LABEL,
-        vd::ON_ACCENT,
+        vd::ON_ACCENT(),
         false,
     );
     let gw = glyph_width(p, v.device, Cue::Fix);
@@ -807,10 +810,10 @@ fn conflict_card(p: &mut Painter, v: &View, r: Rect) {
 }
 
 fn restart_banner(p: &mut Painter, v: &View, r: Rect) {
-    p.rect(r, faded(vd::SURFACE_VOID, 0.62), vd::RADIUS_M);
-    p.rect(r, faded(vd::STATUS_WARNING, 0.09), vd::RADIUS_M);
-    p.border(r, faded(vd::STATUS_WARNING, 0.55), 1.0, vd::RADIUS_M, None);
-    p.restart_icon(r.x + 30.0, r.y + 30.0, 11.0, vd::STATUS_WARNING);
+    p.rect(r, faded(vd::SURFACE_VOID(), 0.62), vd::RADIUS_M);
+    p.rect(r, faded(vd::STATUS_WARNING(), 0.09), vd::RADIUS_M);
+    p.border(r, faded(vd::STATUS_WARNING(), 0.55), 1.0, vd::RADIUS_M, None);
+    p.restart_icon(r.x + 30.0, r.y + 30.0, 11.0, vd::STATUS_WARNING());
     let (head, tail) = restart_banner_lines(v.pending.count());
     let x = r.x + 56.0;
     p.text(
@@ -818,14 +821,14 @@ fn restart_banner(p: &mut Painter, v: &View, r: Rect) {
         x,
         r.y + 32.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     let (lead, link) = tail.split_at(tail.len() - "Restart later".len());
-    let lw = p.text(lead, x, r.y + 58.0, ty::CAPTION, vd::TEXT_SECONDARY, false);
+    let lw = p.text(lead, x, r.y + 58.0, ty::CAPTION, vd::TEXT_SECONDARY(), false);
     let lx = x + lw;
-    let kw = p.text(link, lx, r.y + 58.0, ty::CAPTION, vd::ACCENT_CYAN, false);
-    p.rect(Rect::new(lx, r.y + 62.0, kw, 1.5), vd::ACCENT_CYAN, 0.0);
+    let kw = p.text(link, lx, r.y + 58.0, ty::CAPTION, vd::ACCENT_CYAN(), false);
+    p.rect(Rect::new(lx, r.y + 62.0, kw, 1.5), vd::ACCENT_CYAN(), 0.0);
     let link_r = Rect::new(lx - 8.0, r.y + 40.0, kw + 16.0, 30.0);
     if v.sheet_open && v.focus == v.rows.len() {
         focus_frame(p, link_r);
@@ -903,9 +906,9 @@ fn glyph(p: &mut Painter, device: Device, cue: Cue, x: f32, cy: f32) -> f32 {
             FACE
         }
         Glyph::Caps(a, second) => {
-            let mut w = p.keycap(a, x, cy, vd::TEXT_PRIMARY);
+            let mut w = p.keycap(a, x, cy, vd::TEXT_PRIMARY());
             if let Some(b) = second {
-                w += 4.0 + p.keycap(b, x + w + 4.0, cy, vd::TEXT_PRIMARY);
+                w += 4.0 + p.keycap(b, x + w + 4.0, cy, vd::TEXT_PRIMARY());
             }
             w
         }
@@ -917,16 +920,16 @@ fn face(p: &mut Painter, f: Face, x: f32, cy: f32) {
     let (cx, s) = (x + FACE * 0.5, FACE * 0.22);
     let letter = |p: &mut Painter, fill: Rgba, c: &str| {
         p.rect(r, fill, vd::RADIUS_PILL);
-        p.text_center(c, cx, cy + 5.0, ty::OVERLINE, vd::ON_ACCENT);
+        p.text_center(c, cx, cy + 5.0, ty::OVERLINE, vd::ON_ACCENT());
     };
     match f {
-        Face::A => letter(p, vd::STATUS_SUCCESS, "A"),
-        Face::B => letter(p, vd::STATUS_DANGER_TEXT, "B"),
+        Face::A => letter(p, vd::STATUS_SUCCESS(), "A"),
+        Face::B => letter(p, vd::STATUS_DANGER_TEXT(), "B"),
         Face::X => letter(p, vd::STATUS_INFO, "X"),
-        Face::Y => letter(p, vd::STATUS_WARNING, "Y"),
+        Face::Y => letter(p, vd::STATUS_WARNING(), "Y"),
         _ => {
-            p.rect(r, vd::SURFACE_HOVER, vd::RADIUS_PILL);
-            p.border(r, vd::BORDER_CONTROL, 1.0, vd::RADIUS_PILL, None);
+            p.rect(r, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
+            p.border(r, vd::BORDER_CONTROL(), 1.0, vd::RADIUS_PILL, None);
             match f {
                 Face::Cross => {
                     p.segment([cx - s, cy - s], [cx + s, cy + s], 2.0, vd::STATUS_INFO);
@@ -934,14 +937,14 @@ fn face(p: &mut Painter, f: Face, x: f32, cy: f32) {
                 }
                 Face::Circle => p.border(
                     Rect::new(cx - s, cy - s, s * 2.0, s * 2.0),
-                    vd::STATUS_DANGER_TEXT,
+                    vd::STATUS_DANGER_TEXT(),
                     2.0,
                     vd::RADIUS_PILL,
                     None,
                 ),
                 Face::Square => p.border(
                     Rect::new(cx - s, cy - s, s * 2.0, s * 2.0),
-                    vd::ACCENT_MAGENTA,
+                    vd::ACCENT_MAGENTA(),
                     2.0,
                     1.0,
                     None,
@@ -953,7 +956,7 @@ fn face(p: &mut Painter, f: Face, x: f32, cy: f32) {
                         [cx - s * 1.1, cy + s * 0.8],
                     );
                     for (u, w) in [(a, b), (b, c), (c, a)] {
-                        p.segment(u, w, 2.0, vd::STATUS_SUCCESS);
+                        p.segment(u, w, 2.0, vd::STATUS_SUCCESS());
                     }
                 }
             }
@@ -984,7 +987,7 @@ fn glyph_bar(p: &mut Painter, v: &View, x: f32, cy: f32) {
             cx,
             cy + 5.0,
             ty::CAPTION,
-            vd::TEXT_SECONDARY,
+            vd::TEXT_SECONDARY(),
             false,
         ) + 22.0;
     }
@@ -995,14 +998,14 @@ fn chip(p: &mut Painter, x: f32, y: f32, label: &str, fill: Option<Rgba>) -> f32
     let r = Rect::new(x, y, w, 24.0);
     match fill {
         Some(c) => p.rect(r, c, vd::RADIUS_PILL),
-        None => p.gradient(r, vd::SUNSET_STOPS, vd::SUNSET_ANGLE_DEG, vd::RADIUS_PILL),
+        None => p.gradient(r, vd::SUNSET_STOPS(), vd::SUNSET_ANGLE_DEG, vd::RADIUS_PILL),
     }
     p.text(
         label,
         x + 10.0,
         y + 17.0,
         ty::OVERLINE,
-        vd::ON_ACCENT,
+        vd::ON_ACCENT(),
         false,
     );
     w
@@ -1031,7 +1034,7 @@ fn chips(s: &PerfStatus) -> Chips {
         out.len += 1;
     };
     if !s.upscaler.is_empty() {
-        push(s.upscaler, vd::ACCENT_CYAN);
+        push(s.upscaler, vd::ACCENT_CYAN());
     }
     if s.rt {
         push("RT", vd::STATUS_EXPERIMENTAL);
@@ -1076,11 +1079,11 @@ fn rate_line(stats: &PerfStats) -> Line<40> {
 
 fn health_color(fps: f32) -> Rgba {
     if fps >= 58.0 {
-        vd::STATUS_SUCCESS
+        vd::STATUS_SUCCESS()
     } else if fps >= 40.0 {
-        vd::STATUS_WARNING
+        vd::STATUS_WARNING()
     } else {
-        vd::ACCENT_CORAL
+        vd::ACCENT_CORAL()
     }
 }
 
@@ -1122,7 +1125,7 @@ fn hud(p: &mut Painter, v: &View) {
     let r = lerp_rect(compact, expanded, morph);
     let radius = lerp(HUD_COMPACT_H * 0.5, vd::RADIUS_L, morph);
     p.set_opacity(vis);
-    p.glass(r, vd::GLASS_TINT_FULL, [radius; 4], vd::SHEEN_MAX);
+    p.glass(r, vd::GLASS_TINT_FULL(), [radius; 4], vd::SHEEN_MAX);
     sheen_line(
         p,
         Rect::new(r.x + radius, r.y, (r.w - radius * 2.0).max(0.0), 1.0),
@@ -1144,7 +1147,7 @@ fn hud(p: &mut Painter, v: &View) {
             x + 18.0,
             cy + 6.0,
             ty::LABEL,
-            vd::TEXT_PRIMARY,
+            vd::TEXT_PRIMARY(),
             true,
         );
         draw_chips(p, &c, x + 18.0 + rate_w + 16.0, cy - 12.0);
@@ -1184,7 +1187,7 @@ fn expanded_hud(p: &mut Painter, v: &View, r: Rect, c: &Chips) {
         x,
         r.y + 44.0,
         ty::TITLE_L,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     );
     p.text(
@@ -1192,7 +1195,7 @@ fn expanded_hud(p: &mut Painter, v: &View, r: Rect, c: &Chips) {
         x + fw + 6.0,
         r.y + 44.0,
         ty::OVERLINE,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         false,
     );
     let ms: Line<16> = Line::format(format_args!("{:.1} ms", s.frame_ms));
@@ -1201,7 +1204,7 @@ fn expanded_hud(p: &mut Painter, v: &View, r: Rect, c: &Chips) {
         x + inner,
         r.y + 44.0,
         ty::LABEL,
-        vd::TEXT_SECONDARY,
+        vd::TEXT_SECONDARY(),
         true,
     );
     draw_chips(p, c, x, r.y + 58.0);
@@ -1227,7 +1230,7 @@ fn expanded_hud(p: &mut Painter, v: &View, r: Rect, c: &Chips) {
             cx,
             r.y + 216.0,
             ty::OVERLINE,
-            vd::TEXT_SECONDARY,
+            vd::TEXT_SECONDARY(),
             false,
         );
         p.text(
@@ -1235,14 +1238,14 @@ fn expanded_hud(p: &mut Painter, v: &View, r: Rect, c: &Chips) {
             cx,
             r.y + 240.0,
             ty::LABEL,
-            vd::TEXT_PRIMARY,
+            vd::TEXT_PRIMARY(),
             true,
         );
     }
 
     let st = &v.status;
     let vy = r.y + 272.0;
-    p.text("VRAM", x, vy, ty::OVERLINE, vd::TEXT_SECONDARY, false);
+    p.text("VRAM", x, vy, ty::OVERLINE, vd::TEXT_SECONDARY(), false);
     let vram: Line<32> = Line::format(format_args!(
         "{:.1} / {:.1} GB",
         st.vram_used_gb, st.vram_total_gb
@@ -1252,16 +1255,16 @@ fn expanded_hud(p: &mut Painter, v: &View, r: Rect, c: &Chips) {
         x + inner,
         vy,
         ty::CAPTION,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         true,
     );
     let frac = st.vram_fraction();
     let bar = Rect::new(x, vy + 9.0, inner, 6.0);
-    p.rect(bar, vd::SURFACE_HOVER, vd::RADIUS_PILL);
+    p.rect(bar, vd::SURFACE_HOVER(), vd::RADIUS_PILL);
     let fill = if frac > VRAM_CORAL {
-        vd::ACCENT_CORAL
+        vd::ACCENT_CORAL()
     } else if frac > VRAM_AMBER {
-        vd::STATUS_WARNING
+        vd::STATUS_WARNING()
     } else {
         vd::STATUS_INFO
     };
@@ -1274,17 +1277,17 @@ fn expanded_hud(p: &mut Painter, v: &View, r: Rect, c: &Chips) {
     let (line, warn) = fg_line(st, s);
     let fy = r.y + 318.0;
     let dot = if warn {
-        vd::STATUS_WARNING
+        vd::STATUS_WARNING()
     } else if st.fg == FgHealth::Off {
-        vd::TEXT_TERTIARY
+        vd::TEXT_TERTIARY()
     } else {
-        vd::STATUS_SUCCESS
+        vd::STATUS_SUCCESS()
     };
     p.rect(Rect::new(x, fy - 9.0, 8.0, 8.0), dot, vd::RADIUS_PILL);
     let color = if warn {
-        vd::STATUS_WARNING
+        vd::STATUS_WARNING()
     } else {
-        vd::TEXT_SECONDARY
+        vd::TEXT_SECONDARY()
     };
     p.text(line.as_str(), x + 16.0, fy, ty::CAPTION, color, false);
 }
@@ -1330,7 +1333,7 @@ fn spark_range(frame_ms: f32) -> f32 {
 }
 
 fn sparkline(p: &mut Painter, v: &View, g: Rect) {
-    p.rect(g, faded(vd::SURFACE_VOID, 0.55), vd::RADIUS_S);
+    p.rect(g, faded(vd::SURFACE_VOID(), 0.55), vd::RADIUS_S);
     let plot = g.inset(8.0, 8.0);
     let range = spark_range(v.stats.frame_ms);
     let to_y = |ms: f32| plot.bottom() - (ms.clamp(0.0, range) / range) * plot.h;
@@ -1338,7 +1341,7 @@ fn sparkline(p: &mut Painter, v: &View, g: Rect) {
         let y = to_y(ms);
         p.rect(
             Rect::new(plot.x + 34.0, y, plot.w - 34.0, 1.0),
-            faded(vd::BORDER_CONTROL, 0.55),
+            faded(vd::BORDER_CONTROL(), 0.55),
             0.0,
         );
         p.text(
@@ -1346,7 +1349,7 @@ fn sparkline(p: &mut Painter, v: &View, g: Rect) {
             plot.x,
             y + 5.0,
             ty::OVERLINE,
-            vd::TEXT_SECONDARY,
+            vd::TEXT_SECONDARY(),
             true,
         );
     }
@@ -1363,9 +1366,9 @@ fn sparkline(p: &mut Painter, v: &View, g: Rect) {
     for i in 0..n - 1 {
         let spike = data[i].max(data[i + 1]) > spike_ms;
         let color = if spike {
-            vd::ACCENT_CORAL
+            vd::ACCENT_CORAL()
         } else {
-            vd::ACCENT_CYAN
+            vd::ACCENT_CYAN()
         };
         p.segment(at(i), at(i + 1), if spike { 2.5 } else { 2.0 }, color);
     }
@@ -1374,7 +1377,7 @@ fn sparkline(p: &mut Painter, v: &View, g: Rect) {
             let [px, py] = at(i);
             p.rect(
                 Rect::new(px - 4.0, py - 4.0, 8.0, 8.0),
-                vd::ACCENT_CORAL,
+                vd::ACCENT_CORAL(),
                 vd::RADIUS_PILL,
             );
         }
@@ -1406,7 +1409,7 @@ fn toast_rect(lane: ToastLane, w: f32, level: f32, motion: f32) -> Rect {
 
 fn toast_shell(p: &mut Painter, r: Rect, level: f32) {
     p.set_opacity(level.clamp(0.0, 1.0));
-    p.glass(r, vd::GLASS_TINT_FULL, [r.h * 0.5; 4], vd::SHEEN_MAX);
+    p.glass(r, vd::GLASS_TINT_FULL(), [r.h * 0.5; 4], vd::SHEEN_MAX);
     sheen_line(p, Rect::new(r.x + r.h * 0.5, r.y, r.w - r.h, 1.0), 0.40);
 }
 
@@ -1424,7 +1427,7 @@ fn hint_toast(p: &mut Painter, v: &View, lane: ToastLane) {
     toast_shell(p, r, v.hint);
     p.gradient(
         Rect::new(r.x + 22.0, r.y + 18.0, 8.0, 8.0),
-        vd::SUNSET_STOPS,
+        vd::SUNSET_STOPS(),
         vd::SUNSET_ANGLE_DEG,
         vd::RADIUS_PILL,
     );
@@ -1469,7 +1472,7 @@ fn notice_toast(p: &mut Painter, v: &View, lane: ToastLane) {
     toast_shell(p, r, v.notice);
     let cy = r.y + r.h * 0.5;
     if matches!(v.notice_kind, ToastKind::Undone | ToastKind::BundleCapturing) {
-        p.restart_icon(r.x + 26.0, cy, 7.0, vd::TEXT_SECONDARY);
+        p.restart_icon(r.x + 26.0, cy, 7.0, vd::TEXT_SECONDARY());
     } else if matches!(
         v.notice_kind,
         ToastKind::ApplyFailed(_) | ToastKind::SaveFailed(_)
@@ -1477,21 +1480,21 @@ fn notice_toast(p: &mut Painter, v: &View, lane: ToastLane) {
     {
         octagon(p, r.x + 17.0, cy, 16.0);
     } else {
-        p.check(r.x + 18.0, cy - 7.0, 14.0, vd::ACCENT_CYAN);
+        p.check(r.x + 18.0, cy - 7.0, 14.0, vd::ACCENT_CYAN());
     }
     p.text(
         msg.as_str(),
         r.x + 42.0,
         cy + 6.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
     if undo {
         let ux = r.x + 42.0 + mw + 24.0;
         p.rect(
             Rect::new(ux - 12.0, cy - 12.0, 1.0, 24.0),
-            vd::BORDER_STRONG,
+            vd::BORDER_STRONG(),
             0.0,
         );
         glyph(p, v.device, Cue::Fix, ux, cy);
@@ -1500,7 +1503,7 @@ fn notice_toast(p: &mut Painter, v: &View, lane: ToastLane) {
             ux + gw + 8.0,
             cy + 6.0,
             ty::LABEL,
-            vd::ACCENT_CYAN,
+            vd::ACCENT_CYAN(),
             false,
         );
         p.hit(
@@ -1527,10 +1530,10 @@ fn pause_badge(p: &mut Painter, v: &View) {
         r.x + 22.0,
         cy + 6.0,
         ty::LABEL,
-        vd::TEXT_PRIMARY,
+        vd::TEXT_PRIMARY(),
         false,
     );
-    p.keycap(keys, r.x + 22.0 + lw + 12.0, cy, vd::TEXT_PRIMARY);
+    p.keycap(keys, r.x + 22.0 + lw + 12.0, cy, vd::TEXT_PRIMARY());
     p.set_opacity(1.0);
 }
 
@@ -1626,17 +1629,17 @@ mod tests {
 
     #[test]
     fn the_box_is_obsidian_glass_at_088_and_its_text_reads_over_a_white_scene() {
-        assert_eq!(OBSIDIAN.a, (0.88f32 * 255.0).round() as u8);
-        let worst = over(OBSIDIAN, WHITE);
-        let card = over(faded(vd::SURFACE_BASE, 0.85), worst);
+        assert_eq!(OBSIDIAN().a, (0.88f32 * 255.0).round() as u8);
+        let worst = over(OBSIDIAN(), WHITE);
+        let card = over(faded(vd::SURFACE_BASE(), 0.85), worst);
         for bg in [worst, card] {
             for fg in [
-                vd::TEXT_PRIMARY,
-                vd::TEXT_SECONDARY,
-                vd::TEXT_TERTIARY,
-                vd::ACCENT_CYAN,
-                vd::ACCENT_CORAL,
-                vd::STATUS_SUCCESS,
+                vd::TEXT_PRIMARY(),
+                vd::TEXT_SECONDARY(),
+                vd::TEXT_TERTIARY(),
+                vd::ACCENT_CYAN(),
+                vd::ACCENT_CORAL(),
+                vd::STATUS_SUCCESS(),
             ] {
                 let (a, b) = (luminance(fg), luminance(bg));
                 let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
@@ -1663,17 +1666,17 @@ mod tests {
 
     #[test]
     fn the_frame_rate_pill_reads_at_4_5_to_1_once_composited_in_linear_light() {
-        let glass = blend_linear(OBSIDIAN, to_linear(vd::GLASS_WORST_CASE));
-        let scenes = [[0.0; 3], to_linear(vd::GLASS_WORST_CASE), glass];
+        let glass = blend_linear(OBSIDIAN(), to_linear(vd::GLASS_WORST_CASE()));
+        let scenes = [[0.0; 3], to_linear(vd::GLASS_WORST_CASE()), glass];
         for delta in [12.0, -12.0] {
             let (_, ink) = delta_label(delta).expect("label");
             for scene in scenes {
-                let plate = blend_linear(faded(vd::SURFACE_VOID, PILL_PLATE), scene);
+                let plate = blend_linear(faded(vd::SURFACE_VOID(), PILL_PLATE), scene);
                 let pill = blend_linear(faded(ink, PILL_TINT), plate);
                 let ratio = contrast(to_linear(ink), pill);
                 assert!(ratio >= 4.5, "{ink:?} over {scene:?}: {ratio:.2}");
             }
-            let old = blend_linear(faded(ink, 0.16), to_linear(vd::GLASS_WORST_CASE));
+            let old = blend_linear(faded(ink, 0.16), to_linear(vd::GLASS_WORST_CASE()));
             assert!(contrast(to_linear(ink), old) < 4.5);
         }
     }
@@ -1689,9 +1692,9 @@ mod tests {
     #[test]
     fn the_frame_rate_delta_reads_plus_or_minus_in_mint_or_coral() {
         let (gain, mint) = delta_label(8.2).expect("gain");
-        assert_eq!((gain.as_str(), mint), ("+8 FPS", vd::STATUS_SUCCESS));
+        assert_eq!((gain.as_str(), mint), ("+8 FPS", vd::STATUS_SUCCESS()));
         let (loss, coral) = delta_label(-4.6).expect("loss");
-        assert_eq!((loss.as_str(), coral), ("-5 FPS", vd::ACCENT_CORAL));
+        assert_eq!((loss.as_str(), coral), ("-5 FPS", vd::ACCENT_CORAL()));
         assert!(delta_label(0.4).is_none());
         assert!(delta_label(-0.4).is_none());
     }

@@ -223,6 +223,15 @@ fn shows(strip: Strip) -> super::Painter {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn small_hud_follows_the_launcher_theme() {
+        use larp_ui::theme::Palette;
+        assert_eq!(super::paint::hud_colours(&Palette::LMB), [[255, 255, 255], [213, 162, 212], [253, 116, 175]]);
+        let p = Palette::from_theme(Some("moka;fg=#f4f1f7;accent=#ff5fa2"));
+        let [number, _, value] = super::paint::hud_colours(&p);
+        assert_eq!((number, value), ([0xf4, 0xf1, 0xf7], [0xff, 0x5f, 0xa2]));
+    }
+
     use super::*;
 
     /// A recorder with `frames` counted frames in its last minute, as 10 ms ones.
