@@ -195,3 +195,12 @@ From LMB's launcher (moved into the Moka launcher):
 - Whether `moka-launcher.json` lives beside the install or in `%APPDATA%\moka`.
 - The order of work, starting from: copy, rebrand, launch through `launch.ps1` with the Custom
   profile, then the schema-driven pages, then the preset model, then the VRAM page.
+
+## Release scope: Moka v0.1 (agreed 2026-12-17)
+
+- Engine: LMB v0.6.3 as built from this repo (`larp.exe` x86-64-v3 dist, `larp-znver5.exe` release-znver5),
+  no engine code changes. Moka defaults: `reflex2 = ngx` with `bin\reflex2\nvngx_latewarp.dll`,
+  `overlay_style = quick`, `mfg_unlocker = off`.
+- Launcher: the v1 rows above.
+- Package: one zip with CREDITS (LMB, larp-frontier, Larp, VODKA launcher), GPL-3.0 and source.
+- Optimisation (frame-warp hitch windows, PGO, CPU hitches, VRAM at 1200p) comes after v0.1.
