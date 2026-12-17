@@ -181,3 +181,5 @@ button:disabled { opacity: .45; cursor: default; }
   border-radius: 10px;
   white-space: pre-wrap;
 }
+.moka-row-control input.invalid { border-color: var(--warn); outline-color: var(--warn); }
+.moka-row { content-visibility: auto; contain-intrinsic-size: auto 84px; }

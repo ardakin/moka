@@ -25,7 +25,7 @@ export interface Group {
 
 export type Control =
   | { kind: 'select'; options: string[] }
-  | { kind: 'number'; min: number; max: number }
+  | { kind: 'number'; min: number; max: number; step?: number; decimals?: number; words?: string[] }
   | { kind: 'text' }
 
 export const PAGES: { id: PageId; tr: string; en: string }[] = [
@@ -136,13 +136,43 @@ export function search(schema: Entry[], query: string, lang: Lang): Entry[] {
   }).sort((a, b) => labelFor(a, lang).localeCompare(labelFor(b, lang)))
 }
 
+// A values list longer than this, made only of evenly spaced numbers (plus "default"),
+// is shown as a number input: nobody scrolls a 400-entry dropdown.
+const LONG_LIST = 24
+
+function numberList(values: string[]): Control | null {
+  const isNum = (v: string) => /^-?\d+(\.\d+)?$/.test(v)
+  const nums = values.filter(isNum)
+  const words = values.filter(v => v !== 'default' && !isNum(v))
+  if (nums.length <= LONG_LIST || words.length > 2) return null
+  const decimals = nums[0].split('.')[1]?.length ?? 0
+  const n = nums.map(Number)
+  const gap = n[1] - n[0]
+  const even = n.every((x, i) => i === 0 || Math.abs(x - n[i - 1] - gap) < 1e-9)
+  const control: Control = { kind: 'number', min: Math.min(...n), max: Math.max(...n) }
+  if (even) control.step = Number(gap.toFixed(decimals))
+  control.decimals = decimals
+  if (words.length) control.words = words
+  return control
+}
+
 export function controlFor(e: Entry): Control {
-  if (e.values?.length) return { kind: 'select', options: e.values }
+  if (e.values?.length) return numberList(e.values) ?? { kind: 'select', options: e.values }
   if (e.range) return { kind: 'number', min: e.range[0], max: e.range[1] }
   return { kind: 'text' }
 }
 
+/// What a typed value is stored as: "1.5" becomes "1.50" when the list is written that way.
+export function normalize(e: Entry, value: string): string {
+  const v = value.trim()
+  const control = controlFor(e)
+  if (control.kind !== 'number' || control.decimals === undefined || v === 'default' || control.words?.includes(v)) return v
+  const n = Number(v)
+  return v !== '' && Number.isFinite(n) ? n.toFixed(control.decimals) : v
+}
+
 export function valid(e: Entry, value: string): boolean {
+  if (e.values?.length) return e.values.includes(value)
   const control = controlFor(e)
   if (control.kind === 'select') return control.options.includes(value)
   if (control.kind === 'number') {

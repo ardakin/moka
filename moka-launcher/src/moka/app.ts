@@ -16,6 +16,7 @@ import {
   rowsFor,
   search,
   valid,
+  normalize,
   vramSummary,
   type Entry,
   type Session,
@@ -295,6 +296,16 @@ async function play() {
   render()
 }
 
+function shaderPct(): number {
+  const s = ui.shaders
+  return s.total ? Math.round((s.done / s.total) * 100) : 0
+}
+
+function shaderText(): string {
+  const s = ui.shaders
+  return `${s.total ? `${s.done} / ${s.total} (${shaderPct()}%)` : ''} ${s.text}`.trim()
+}
+
 async function prepareShaders(tier: 'essential' | 'full') {
   ui.shaders = { running: true, done: 0, total: 0, text: '' }
   render()
@@ -312,8 +323,12 @@ void listen<ShaderEvent>('moka-shaders', ({ payload }) => {
     ui.shaders.running = false
     ui.shaders.text = payload.message
     if (payload.ok && ui.shaders.total) ui.shaders.done = ui.shaders.total
+    return render()
   }
-  render()
+  if (!frame) frame = requestAnimationFrame(() => {
+    frame = 0
+    drawShaderProgress()
+  })
 })
 
 // ---- drawing ----
@@ -329,8 +344,16 @@ function controlHtml(e: Entry): string {
     const unset = `<option value=""${value === null ? ' selected' : ''}>${tx('notWritten')}${e.default ? ` · ${esc(e.default)}` : ''}</option>`
     return `<select data-edit="${esc(id)}">${unset}${options}</select>`
   }
-  const attrs = control.kind === 'number' ? `type="number" min="${control.min}" max="${control.max}" step="any"` : 'type="text"'
-  return `<input ${attrs} data-edit="${esc(id)}" value="${esc(value ?? '')}" placeholder="${esc(e.default || tx('notWritten'))}">`
+  let attrs = 'type="text"'
+  let extra = ''
+  if (control.kind === 'number' && control.words) {
+    // A number or a word (e.g. hdr_peak_nits = display): free text with the words suggested.
+    attrs = `type="text" inputmode="decimal" list="w-${esc(e.key)}"`
+    extra = `<datalist id="w-${esc(e.key)}">${control.words.map(w => `<option value="${esc(w)}">`).join('')}</datalist>`
+  } else if (control.kind === 'number') {
+    attrs = `type="number" min="${control.min}" max="${control.max}" step="${control.step ?? 'any'}"`
+  }
+  return `<input ${attrs} data-edit="${esc(id)}" value="${esc(value ?? '')}" placeholder="${esc(e.default || tx('notWritten'))}" spellcheck="false">${extra}`
 }
 
 function rowHtml(e: Entry): string {
@@ -404,7 +427,6 @@ function playHtml(): string {
   const install = ui.install
   const game = install?.game_dir ?? ''
   const s = ui.shaders
-  const pct = s.total ? Math.round((s.done / s.total) * 100) : 0
   const ready = Boolean(install && game)
   return `<section class="moka-card">
       <p class="moka-hint">${tx('setupHint')}</p>
@@ -420,7 +442,7 @@ function playHtml(): string {
         <button data-act="shaders-essential" ${s.running ? 'disabled' : ''}>${tx('essential')}</button>
         <button data-act="shaders-full" ${s.running ? 'disabled' : ''}>${tx('full')}</button>
       </div>
-      ${s.running || s.text ? `<div class="moka-progress"><div style="width:${pct}%"></div></div><p class="moka-hint">${s.total ? `${s.done} / ${s.total} (${pct}%)` : ''} ${esc(s.text)}</p>` : ''}
+      ${s.running || s.text ? `<div class="moka-progress"><div data-shader-bar style="width:${shaderPct()}%"></div></div><p class="moka-hint" data-shader-text>${esc(shaderText())}</p>` : ''}
     </section>` : ''}
     ${checksHtml()}
     ${crashHtml()}
@@ -456,9 +478,15 @@ function choiceHtml(): string {
   </div></div>`
 }
 
+// One frame draws at most once, however many changes asked for it. The title bar (with the
+// search box) is built once and never redrawn, so typing keeps focus, caret and IME state.
+let frame = 0
 function render() {
-  const app = document.getElementById('app')!
-  const nav = [
+  if (!frame) frame = requestAnimationFrame(draw)
+}
+
+function navHtml(): string {
+  return [
     { id: 'play', tr: T.play.tr, en: T.play.en },
     ...PAGES,
     { id: 'saves', tr: T.saves.tr, en: T.saves.en },
@@ -466,29 +494,49 @@ function render() {
   ]
     .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${p[ui.lang]}</button>`)
     .join('')
-  const scroll = document.querySelector('.moka-main')?.scrollTop ?? 0
+}
+
+function shell(app: HTMLElement) {
   app.innerHTML = `<div class="moka">
     <header class="moka-titlebar" data-tauri-drag-region>
       <span class="moka-wordmark" data-tauri-drag-region>Moka</span>
-      <input class="moka-search" data-search placeholder="${tx('search')}" value="${esc(ui.query)}">
-      <button class="moka-lang" data-lang>${ui.lang === 'tr' ? 'EN' : 'TR'}</button>
+      <input class="moka-search" data-search spellcheck="false" autocomplete="off">
+      <button class="moka-lang" data-lang></button>
       <button class="moka-win" data-win="min">–</button><button class="moka-win" data-win="close">×</button>
     </header>
-    <nav class="moka-nav">${nav}</nav>
-    <main class="moka-main">
-      ${ui.page !== 'play' || ui.query ? profileBarHtml() : ''}
-      ${ui.notice ? `<p class="moka-notice">${esc(ui.notice)}</p>` : ''}
-      ${pageHtml()}
-    </main>
-    ${choiceHtml()}
+    <nav class="moka-nav"></nav>
+    <main class="moka-main"></main>
+    <div data-modal></div>
   </div>`
-  const main = document.querySelector('.moka-main')
-  if (main) main.scrollTop = scroll
-  const search = document.querySelector<HTMLInputElement>('[data-search]')
-  if (search && document.activeElement !== search && ui.query) {
-    search.focus()
-    search.setSelectionRange(ui.query.length, ui.query.length)
-  }
+}
+
+function draw() {
+  frame = 0
+  const app = document.getElementById('app')!
+  if (!app.querySelector('.moka')) shell(app)
+  const search = app.querySelector<HTMLInputElement>('[data-search]')!
+  search.placeholder = tx('search')
+  if (search.value !== ui.query) search.value = ui.query
+  app.querySelector('[data-lang]')!.textContent = ui.lang === 'tr' ? 'EN' : 'TR'
+  app.querySelector('.moka-nav')!.innerHTML = navHtml()
+  const main = app.querySelector<HTMLElement>('.moka-main')!
+  const scroll = main.scrollTop
+  const focused = (document.activeElement as HTMLElement | null)?.dataset?.edit
+  main.innerHTML = `${ui.page !== 'play' || ui.query ? profileBarHtml() : ''}
+      ${ui.notice ? `<p class="moka-notice">${esc(ui.notice)}</p>` : ''}
+      ${pageHtml()}`
+  main.scrollTop = scroll
+  if (focused) main.querySelector<HTMLElement>(`[data-edit="${CSS.escape(focused)}"]`)?.focus()
+  app.querySelector('[data-modal]')!.innerHTML = choiceHtml()
+}
+
+// Shader progress arrives many times a second: move the bar in place instead of redrawing.
+function drawShaderProgress() {
+  const bar = document.querySelector<HTMLElement>('[data-shader-bar]')
+  const text = document.querySelector<HTMLElement>('[data-shader-text]')
+  if (!bar || !text) return render()
+  bar.style.width = `${shaderPct()}%`
+  text.textContent = shaderText()
 }
 
 document.addEventListener('click', event => {
@@ -529,11 +577,27 @@ document.addEventListener('change', event => {
   if (!id) return
   const [file, key] = id.split(':')
   const entry = schema.find(e => e.file === file && e.key === key)
-  if (entry) void edit(entry, el.value === '' ? null : el.value)
+  if (!entry) return
+  if (el.value.trim() === '') return void edit(entry, null)
+  const value = normalize(entry, el.value)
+  if (el.value !== value) el.value = value
+  void edit(entry, value)
 })
+
+function entryOf(el: HTMLElement): Entry | undefined {
+  const [file, key] = (el.dataset.edit ?? '').split(':')
+  return schema.find(e => e.file === file && e.key === key)
+}
 
 document.addEventListener('input', event => {
   const el = event.target as HTMLInputElement
+  if (el.matches('input[data-edit]')) {
+    // Mark a bad value while typing; nothing is saved until the field is left.
+    const entry = entryOf(el)
+    const v = el.value.trim()
+    el.classList.toggle('invalid', !!entry && v !== '' && !valid(entry, normalize(entry, v)))
+    return
+  }
   if (!el.matches('[data-search]')) return
   ui.query = el.value
   render()

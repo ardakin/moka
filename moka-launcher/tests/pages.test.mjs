@@ -70,3 +70,35 @@ test('vram_summary_says_if_it_fits', () => {
   assert.match(over.text, /over/)
   assert.equal(m.vramSummary(null, 'tr').tone, 'none')
 })
+
+test('long_number_lists_become_number_inputs', () => {
+  const contrast = find('settings', 'hdr_contrast')
+  assert.deepEqual(m.controlFor(contrast), { kind: 'number', min: 0, max: 4, step: 0.01, decimals: 2 })
+  assert.equal(m.normalize(contrast, '1.5'), '1.50')
+  assert.equal(m.normalize(contrast, ' 2 '), '2.00')
+  assert.equal(m.normalize(contrast, 'default'), 'default')
+  assert.equal(m.valid(contrast, '1.50'), true)
+  assert.equal(m.valid(contrast, '4.50'), false)
+  assert.equal(m.valid(contrast, 'default'), true)
+  // short lists stay a select, plain ranges keep their shape
+  assert.equal(m.controlFor(find('options', 'reflex2')).kind, 'select')
+  assert.deepEqual(m.controlFor(find('settings', 'gamma')), { kind: 'number', min: 0, max: 30 })
+  assert.equal(m.normalize(find('settings', 'gamma'), '1.5'), '1.5')
+  // no select in the whole schema is longer than 40 entries
+  const longest = Math.max(...schema.map(e => { const c = m.controlFor(e); return c.kind === 'select' ? c.options.length : 0 }))
+  assert.ok(longest <= 40, `longest select has ${longest} options`)
+})
+
+test('number_lists_with_a_word_or_uneven_steps', () => {
+  const peak = find('settings', 'hdr_peak_nits')
+  const c = m.controlFor(peak)
+  assert.equal(c.kind, 'number')
+  assert.deepEqual(c.words, ['display'])
+  assert.equal(m.valid(peak, 'display'), true)
+  assert.equal(m.normalize(peak, 'display'), 'display')
+  assert.equal(m.valid(peak, '1000'), true)
+  assert.equal(m.valid(peak, '1001'), false)
+  const clip = m.controlFor(find('settings', 'hdr_white_clip'))
+  assert.equal(clip.kind, 'number')
+  assert.equal(clip.step, undefined)
+})
