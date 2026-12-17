@@ -1,71 +1,133 @@
-# larp-more-better v0.6.3
+# Moka
 
-General-purpose Windows x64 compatibility and translation runtime for Xbox Series (GDK) titles.
+Moka is an open-source (GPL-3.0-or-later) Windows compatibility layer for Xbox Series (GDK) titles on PC.
+It combines the picture quality of **larp-more-better (LMB)**, the frame-time smoothness work of
+**VODKA**, and its own detailed launcher. It targets **NVIDIA RTX GPUs with 8 GB of VRAM**.
 
-[Download for Windows x64](https://git.gtahub.st/larp-more-better/larp-more-better/releases/download/v0.6.3/larp-more-better-v0.6.3-universal.zip) | [Release notes](https://git.gtahub.st/larp-more-better/larp-more-better/releases/tag/v0.6.3) | [GitHub mirror](https://github.com/larp-more-better/larp-more-better/releases/tag/v0.6.3) | [GPL-3.0 corresponding source](https://git.gtahub.st/larp-more-better/larp-more-better/archive/v0.6.3.zip)
+> **Status: pre-release.** The v0.1 package builds and is being tested on one machine. There is no
+> published release yet. Expect rough edges, and check the notes below before relying on any claim.
 
-> **No proprietary title files or copyrighted game assets are included.** You must supply your own legally owned Xbox Series (GDK) title directory.
+> **No proprietary title files or copyrighted game assets are included.** You must supply your own
+> legally owned Xbox Series (GDK) title directory.
 
-## Upgrading from v0.6.0, v0.6.1 or v0.6.2
+## What Moka is
 
-**Extract v0.6.3 into a fresh folder, or delete your old `bin\shader-replace\` folder.** v0.6.3 ships no `bin\shader-replace\` folder and translates every shader natively. If you extract over an older install, the old folder stays behind and its `.dxil` files keep loading, overriding the native v0.6.3 shaders and holding back native v0.6 RT/GI performance. After extracting into a fresh folder, copy your `data\` saves, `game-dir.txt`, `options.ini`, `bindings.ini` and `env.ini` from the old install. An old `options.ini` that says `shader_replace = on` or `auto` is fine: with no `bin\shader-replace\` folder, both use native translation.
+| Part | Where it comes from |
+|---|---|
+| Engine (`larp.exe`, `larp-znver5.exe`), shader translation, DLSS / frame generation | **LMB v0.6.3** (engine commit `e605cbd`), with Moka's changes on top |
+| Launcher (`moka-launcher.exe`, Tauri 2 + TypeScript + Rust) | **VODKA v0.7.7** launcher, adapted to drive the LMB engine |
+| Defaults, packaging, profile-guided build | Moka |
 
-**v0.6.3 rebuilds the shader cache once.** It keeps the `cache-v06` folder, but the native shader compiler changed, so the first launch recompiles shaders into it.
+## What Moka changes
 
-## Upgrading from v0.5.x
+- **Own launcher** (`moka-launcher/`): Play, Settings (one page with sections and a VRAM fit bar), Saves
+  (backup, restore, import from VODKA or other installs), Mods, Keybinds, System checks, a Stop button and
+  a crash card read from the engine log. 14 interface languages, colour themes, interface size.
+  The interface redraws only what changed.
+- **Custom profile.** Presets (Series S, Series X, ...) never overwrite your own settings: try a preset,
+  then go back to Custom.
+- **Theme in the game.** The in-game menu and FPS counter follow the launcher theme (`LARP_OVERLAY_THEME`).
+- **Car camera.** `controls.ini` ships with `vehicle_auto_center = auto`. With Reflex 2 frame warp the title's
+  own camera snap made the picture jump and fill its edges; the camera now re-centres smoothly. F8 in the game
+  cycles `auto` / `off` / `on`.
+- **Shader preparation before play** through `larp precompile`, so the first minutes hitch less.
+- **Profile-guided `larp-znver5.exe`** (AMD Zen 5 builds): see below.
 
-**v0.6.x uses a new shader cache.** Extract it into a fresh folder and copy your `data\` saves, `game-dir.txt`, `options.ini`, `bindings.ini` and `env.ini` from the old install. Skip `cache-w5-experimental\`. Its shader files are incompatible. The first launch builds `cache-v06` in `%LOCALAPPDATA%\larp-epoch3-frontier\cache-v06\` or in the install folder under `<install>\cache-v06\`. The parallel precompiler saves shader data to four packfiles named `shaders.data`, `shaders.index`, `blobs.data` and `blobs.index`. After checking your saves and settings, you can use **Help & Tools** in Desktop Launcher to remove the old shader cache.
+## Performance, honestly
 
-## What's new in v0.6.3
+The goal is steady frame times on 8 GB cards. What has been measured so far, on one machine
+(HP Omen 16, Ryzen AI 7 350, RTX 5060 Laptop 8 GB, 1080p, DLSS Quality, frame generation 2x, Reflex on):
 
-- **RTX 20, 30 and 40-series black sky bars and black blotches fixed natively.** The fault was in the native translation of `CS_SortRayTiles` (`a1bf269d5b19f025`), a ray-tile radix sort, and of its sibling radix sort (`b1317a69b11072be`). The histogram scan that follows each lane-divergent list loop now goes through shared memory instead of wave operations, so it gives the same result whether or not the lanes have reconverged. Each list loop's iteration limit now leaves through the loop's own exit instead of ending the shader early. Group-indexed shared-memory accesses past the program's allocation now follow the console GPU's rule: reads give 0 and writes are dropped, so they no longer touch the translator's own scratch memory.
-- **Frame generation flicker safety.** Three barrier and heap shortcuts are now off by default: `LARP_HEAP_PASS_CLAIM`, `LARP_DEEP_BARRIERS` and `LARP_COPY_BATCH_BARRIERS`. The engine uses the conservative D3D12 barriers and refreshes the descriptor heap one frame at a time, which guards against the tree and barrier flicker some players saw with frame generation on. `launcher.cmd`, Desktop Launcher and the engine itself now share these defaults.
-- **No more `bin\shader-replace\`.** The v0.5.3 shader pack is gone from the package. Every shader is translated natively, so skies and the world render cleanly on RTX 20, 30 and 40-series cards, the native v0.6 ray-traced lighting and GI programs (including `ScreenProbes_TraceRays`) run at their native v0.6 speed instead of their older pack versions, and the download is smaller. `options.ini` ships with `shader_replace = auto`, which uses native translation while `bin\shader-replace\` is absent and still loads `.dxil` files you add there yourself.
-- **One-time shader cache rebuild.** The native shader compiler changed, so the first launch recompiles shaders into `cache-v06` once.
+- A plain fat-LTO build of the engine ran about 1.5 fps behind LMB's official build in the same scene. LMB's
+  official build is profile-guided; ours was not.
+- With a profile-guided `larp-znver5.exe`, a second same-save, same-route 5 minute run per engine gave
+  **31.8 fps (LMB) and 32.0 fps (Moka)** in heavy city scenes. That is **on par, not faster**. An earlier
+  single run that looked 2.5 fps better turned out to be noise.
+- Run-to-run noise in open-world driving is large (±2 fps with identical settings). Treat any single run,
+  including these, as weak evidence.
+- Hard chases with 8 000 to 11 000 draw calls per frame drop to the high teens and low twenties of fps. The log
+  shows GPU time rising there and card memory at about 95% of its budget, so that is GPU and VRAM pressure, not
+  CPU time. It is not yet known whether LMB behaves differently in the same spot.
 
-Thanks to **zecadinha** and **skodar** for helping track down and verify the RTX 40-series shader issue.
+Not yet done: 8 GB VRAM streaming work, thread-placement experiments for Zen 5 + Zen 5c, and a proper
+multi-run measurement baseline.
 
-## What's new in v0.6.2
+## Requirements
 
-- **Controller menu chord off by default.** Start and Select now reach the game at once, with no wait. To open the menu from a controller again, turn on **Controller Menu Chord** in F10 > **Controls**. Start+Select then opens it, with a short wait on each press. F10 always opens it.
-- **Native shader compiler fixes.** The four tiled shadow classifier programs now add up only live lanes and read packed tile flags as 32-bit values. Compute groups that run as a single wave on NVIDIA now wait at the merge point after shared-memory writes, so later reads see those writes. Where the bundled v0.5.3 pack had its own hand-fixed version of a program, that version was used while the pack was on. The first launch rebuilt `cache-v06` once.
-- **`shader_replace` defaults to `auto`.** In both Desktop Launcher and `launcher.cmd`, `auto` loads `bin\shader-replace\` whenever that folder holds `.dxil` files and otherwise translates natively. `on` and `off` work as before, and an explicit `LARP_SHADER_REPLACE` in `env.ini` still wins.
-- **Tiled shadows switch.** `LARP_TILED_SHADOWS=stripped` in `env.ini` strips the 12 tiled shadow programs. The v0.5.3 pack replaced one of them, and the pack's version won while the pack was on. Without the switch, hosts other than native Windows NVIDIA (for example NVIDIA under Wine or Proton) take the same tiled shadow path as v0.6.0 again. v0.6.1 had moved them to the stripped forms.
+- Windows 10/11 x64, an NVIDIA RTX GPU with a current driver (8 GB VRAM is the design target).
+- Your own legally owned Xbox Series (GDK) title directory (the one that contains `MicrosoftGame.config` or the
+  title executable).
+- Windows Developer Mode on when frame generation is enabled.
 
-## What's new in v0.6.1
+## Install
 
-- **F10 Quick Side Panel and HUD.** The F10 panel and the in-game HUD draw again when frames go through a dedicated present queue and on 10-bit (HDR10) displays. Menu navigation wraps from the last row to the first and back.
-- **Performance HUD.** The HUD now defaults to **Compact** in the top-left corner. It shows the presented FPS including generated frames, the frame generator actually running (DLSS, XeSS, Skodar or FSR), 1% LOW and CPU frame time in ms. Press **F9** to cycle the HUD and **Shift+F9** for the classic detailed counter.
-- **Tree tessellation off by default.** `tree_tessellation_enabled = default` now means off, so trees stay untessellated unless you set it to `on`. The PS5 Pro and High End PC presets and the Desktop Launcher's built-in presets set `tree_tessellation_enabled = off`. Tessellated trees could flicker and add heavy GPU load. Turn it back on in F10 if you want it. The change applies after a restart.
-- **Tiled shadows switch.** `LARP_TILED_SHADOWS=stripped` in `env.ini` now strips the tiled shadow programs as intended.
-- **Bundled shader pack.** v0.6.1 and v0.6.2 shipped the v0.5.3 shader pack in `bin\shader-replace\` (291 files), on by default. v0.6.3 removes it.
+There is no release to download yet. When one exists it will be a zip:
 
-## First install
+1. Extract it into a new folder, for example `C:\Games\Moka-0.1`. Not into `C:\Program Files`.
+2. Run `moka-launcher.exe`.
+3. On the **Play** page choose the Moka folder, then the game folder.
+4. Press **Prepare shaders** (the first run takes a while), then **Play**.
 
-Extract into a new folder and open `larp-launcher.exe`. Select your legally owned Xbox Series (GDK) title directory (containing `MicrosoftGame.config` or the title executable). Choose **PS5 Pro** (or another hardware profile) and click **Play**. PS5 Pro starts at your monitor's native resolution with uncapped FPS and DLSS Ray Reconstruction on Balanced. Press **F10** for the live-only Quick Side Panel or **Shift+F10** for the Classic Menu. Press **Ctrl+F12** in-game to save a privacy-scrubbed local bug repro bundle. **Performance > Memory mode** offers **Auto** and **Low RAM**. You can also configure and launch with `launcher.cmd`.
+To move saves from LMB, copy them into `data\7952987A\saves`, or use the **Saves** page. It backs up before
+anything is replaced.
 
-## What's new in v0.6.0
+To update, extract the new version into a separate folder and copy `moka-launcher.json`, `game-dir.txt` and
+`data` from the old one. Do not extract over the old folder: `options.ini` would return to its defaults.
 
-- **Native shader translation and memory.** Every shader can translate natively. Four precompile workers can each run four compiler threads. Shaders use a compact cache pack and lower memory overhead, saving roughly 1.2 GB of VRAM in testing. 8 GB and 10 GB GPUs move from a 2,880 MiB streaming cap up to 4,000 MiB (keeping Series S at its full 3,977 MiB native pool) with the WDDM spill guard active across 7 to 17 GiB cards to prevent late textures and shadow dropouts. Low-memory tuning adjusts automatically on supported systems.
-- **Mirrors and portal reflections.** Fixed black planar and interior mirrors by restoring shader constant bindings across split lighting passes and guarding missing reflection inputs (#22). Experimental ray tracing stays strictly opt-in and off by default even in recommended top-end PC settings so interior mirrors do not over-brighten.
-- **Intel hybrid CPUs and pacing.** Switched Intel hybrid CPUs to free core placement (`LARP_CORES=free`) by default to improve frame pacing and keep vertex skinning clean. Set `LARP_CORES=tiers` to opt into three-tier placement. Particle and visibility shader fixes also resolve stretched geometry artifacts (#67, #88).
-- **Graphics and stability.** Runtime now rides out WDDM driver paging stalls with bounded watchdog heartbeats and immediate spill trims. It logs readable corrupted-archive errors on resource fixup misses and safely returns empty instead of trapping on title pool exhaustion. Late-paging textures recover by retrying bindless descriptor publication and invalidating staged SRVs. DLAA texture mip-bias is capped no sharper than Quality to prevent dirty/shimmering textures at ultrawide and native resolutions (#46). DLSS Frame Generation receives accurate HDR10 color metadata. Ray Reconstruction uses separate configuration state from Super Resolution with improved hit-distance inputs. Fixed submerged-volume and terrain column flicker (#90) and missing directional sun shadows in four-way lighting (#125). Bounded texture paging waits under heavy VRAM pressure (#120, #128) and deferred WDDM spill trimming to fix a mip-drain deadlock (#128, #130). Whole-refresh VSync pacing supports 30 FPS at 60 Hz (#133). Fixed half-resolution UI draws (#122) and 16-bit typed shader buffer reads (#100).
-- **Desktop Launcher and ultrawide.** Added native `5120x2160` ultrawide support across Desktop Launcher, F10, settings, HUD staging and cutscene letterbox removal (#124). Hover feedback is immediate, settings include plain-language descriptions and **Niche Options** is searchable. The PS5 Pro setting previously labeled **Ray tracing Off** now reads **RT denoiser tuning** with **Default (stock)** selected. Monitor-native and uncapped preset defaults remain editable in F10 (#45, #124). Built-in RTX 40 unlock enables 3x to 6x DLSS Multi Frame Generation by default (#101). MFG Unlocker detects `bin\winmm.dll` and preserves selected 3x through 6x modes. XeSS Frame Generation controls appear when the required Intel libraries are installed (#127). Multi-adapter systems query Streamline on the high-performance GPU with kernel HAGS detection (#112). A Windows Developer Mode notice surfaces when frame generation is enabled.
-- **Input, bug bundles and compatibility.** Press **Ctrl+F12** in-game to write a local privacy-scrubbed bug repro bundle (screenshot, location, latest committed save with companion saves, configs and logs). Mixed input defaults to on. Button icons follow keyboard, Xbox or PlayStation input live (#66). PlayStation controllers keep slots and resume after reconnects (#83). USB DualSense plays Pad-group sounds through its speaker (#132). Vehicle actions bound to the handbrake key work at the wheel (#114). TrueKeys detection has a bounded startup window (#117), F10 reliably disables mouse and keyboard passthrough (#86) and digital-only gamepads support partial trigger pressure (#79). Added vehicle pedal binding aliases (#77), fixed input profile fallback (#95) and improved save discovery and one-pass import from legacy external installations (#113). The plugin loader skips macOS `._*` sidecar files.
+## Build from source
 
-## Graphics and launcher settings
+Needs Rust (the toolchain is pinned in `rust-toolchain.toml`), Visual Studio Build Tools with the C++ x64 tools
+and a Windows SDK, Node 24 and pnpm 11, and a copy of the official LMB v0.6.3 package for the third-party
+runtime DLLs (D3D12 Agility SDK, DLSS, Streamline, FSR, SDL3). Those DLLs are not in the repository. The
+packager checks each against that package's `SHA256SUMS.txt`.
 
-- **NVIDIA drivers.** Use a current driver. Older versions can cause crashes, DLSS or Frame Generation errors and visual artifacts.
-- **Reflex 2 Frame Warp** is experimental and off by default. To test it on supported hardware, choose DLSS Frame Generation at 3x or 4x, enable Reflex 2 Frame Warp on the NVIDIA tab and restart. It can cause stutters, visual artifacts or crashes.
-- **DLSS 5** is experimental and can cause visual artifacts, stutters or crashes.
-- **Experimental ray tracing** is opt-in and off by default (including in recommended top-end PC settings) because it can over-brighten some interior mirrors.
+```powershell
+.\scripts\package-moka.ps1 -LmbPackage <path to the LMB v0.6.3 folder> -LatewarpDll <path to nvngx_latewarp.dll>
+```
 
-Preset shortcuts apply their preset on first launch, when you switch presets or when the preset file changes. Repeat launches with the same preset preserve your F10 edits.
+The Zen 5 engine is built with `pgo\znver5.profdata` when it exists. To collect a new profile (after many hot
+functions change, or when the Rust toolchain changes):
 
-The launcher selects `bin\larp-znver5.exe` on AMD Zen 5 and `bin\larp.exe` on other supported x86-64-v3 CPUs. To select a binary manually, set `LARP_CPU_VARIANT = znver5` or `LARP_CPU_VARIANT = x86-64-v3` in `env.ini`.
+```powershell
+.\scripts\pgo-moka.ps1 instrument   # build the instrumented engine, play a fixed route, close the game normally
+.\scripts\pgo-moka.ps1 merge        # target\pgo\profraw\*.profraw -> pgo\znver5.profdata
+```
 
-## Integrity and credits
+Launcher only (from `moka-launcher/`): `pnpm install`, then `pnpm tauri build --no-bundle`. Tests:
+`node --test tests/*.test.mjs`, `npx tsc --noEmit`, and `cargo test --release` in `src-tauri/`.
 
-This source tree is built from engine commit `e605cbd`. Each Windows package carries `BUILD.txt` with its build details, and the [release page](https://git.gtahub.st/larp-more-better/larp-more-better/releases/tag/v0.6.3) lists the package hashes in `SHA256SUMS.txt`. The source is GPL-3.0-or-later. See [LICENSE](LICENSE) and [THIRD-PARTY.txt](packaging/frontier-launcher/THIRD-PARTY.txt) for licenses and credits, and [docs/releases.md](docs/releases.md) for SHA-256 verification.
+## Credits and attribution
 
-Full engine source is at the repository root (`Cargo.toml`, `crates/`, `apps/`) and the Desktop Launcher (`larp-launcher.exe`) source is in [`launcher/`](launcher/).
+Moka stands on other people's work. Details are in [`CREDITS-MOKA.md`](CREDITS-MOKA.md).
+
+- **[larp-more-better (LMB)](https://github.com/larp-more-better/larp-more-better)**: the engine, taken at tag
+  `v0.6.3`. Its README is kept in [`docs/LMB-README.md`](docs/LMB-README.md). Thanks to everyone credited there,
+  including **zecadinha** and **skodar** for the RTX 40-series shader work.
+- **larp-frontier** by **CuddlyBlanket**: the base of LMB.
+- **Larp**: the Xbox Series to PC compatibility layer that larp-frontier and VODKA grew from.
+- **[VODKA](https://github.com/skuza-oss/vodka)** by **skuza-oss**: the launcher is VODKA's, taken at tag `v0.7.7`
+  and adapted to drive the LMB engine, and its smoothness work is the reference Moka aims for.
+- NVIDIA DLSS, Reflex and Streamline, AMD FSR, Intel XeSS, SDL3 and the D3D12 Agility SDK are used under their own
+  licences; Moka does not redistribute them from this repository.
+
+Moka is not affiliated with, or endorsed by, any of the projects above or by the owners of any title it can run.
+
+## License
+
+GPL-3.0-or-later, see [`LICENSE`](LICENSE). The corresponding source of every build is this repository.
+
+---
+
+# Türkçe özet
+
+Moka, Xbox Series (GDK) oyunlarını PC'de çalıştıran açık kaynak (GPL-3.0-or-later) bir uyumluluk katmanıdır.
+Motoru **LMB v0.6.3**, launcher'ı **VODKA v0.7.7** launcher'ının uyarlamasıdır. Hedef: 8 GB VRAM'li NVIDIA RTX
+kartlarda kararlı kare süreleri. **Henüz yayınlanmış sürüm yok**; v0.1 paketi tek makinede test ediliyor.
+Oyun dosyaları pakete dahil değildir, kendi yasal kopyanız gerekir.
+
+Ölçülen performans LMB ile **eşit** (aynı kayıt ve rotada 31,8 fps'e karşı 32,0 fps, tek makine), daha hızlı
+değil. Ağır kovalamalarda FPS yüksek 10'lu ve düşük 20'lilere iniyor; bu GPU ve VRAM baskısı. Kurulum ve ayarlar
+için `packaging/moka/README.md` dosyasına bakın.
+
+Atıflar: LMB (motor), larp-frontier (CuddlyBlanket), Larp, VODKA (skuza-oss, launcher). Ayrıntı:
+[`CREDITS-MOKA.md`](CREDITS-MOKA.md).
