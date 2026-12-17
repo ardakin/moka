@@ -12,6 +12,7 @@ mod moka_saves;
 mod moka_shaders;
 mod moka_system;
 mod moka_mods;
+mod moka_game;
 
 use tauri::Manager;
 
@@ -40,6 +41,8 @@ fn main() {
             moka_mods::moka_mods_list,
             moka_mods::moka_mods_toggle,
             moka_mods::moka_mods_open,
+            moka_game::moka_game_status,
+            moka_game::moka_stop,
             moka_saves::moka_saves_list,
             moka_saves::moka_saves_backup,
             moka_saves::moka_saves_restore,

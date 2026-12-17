@@ -172,6 +172,7 @@ impl Host for System {
     }
 
     fn spawn(&mut self, plan: &Plan) -> Result<()> {
+        crate::moka_game::forget_stop(&plan.cwd);
         let logs = plan.cwd.join("logs");
         std::fs::create_dir_all(&logs)?;
         let log = std::fs::File::create(logs.join("moka-launch.log"))?;

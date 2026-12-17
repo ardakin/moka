@@ -388,3 +388,13 @@ code, .moka-log { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospa
 .moka-mods-folder { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-transform: none; letter-spacing: 0; }
 .moka-mods-folder bdi { overflow-wrap: anywhere; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 12px; }
 .moka-toggle:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---- Stop button and crash card (as VODKA's Play card) ---- */
+.moka-play.moka-stop { background: var(--surface-hover); color: var(--fg); border: 1px solid var(--border-strong); box-shadow: none; }
+.moka-play.moka-stop:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.moka-crash { border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+.moka-crash-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.moka-crash-head h3 { margin: 0; color: var(--danger); }
+.moka-crash ol { margin: 8px 0 12px; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--fg-muted); }
+.moka-crash-error { display: block; margin-bottom: 12px; overflow-wrap: anywhere; color: var(--fg-subtle); font-size: 12px; }
+.moka-crash .moka-actions code { margin-inline-start: auto; color: var(--fg-subtle); font-size: 12px; }

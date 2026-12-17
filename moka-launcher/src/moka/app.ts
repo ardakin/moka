@@ -34,6 +34,7 @@ import { SCALES, THEMES, overlayTheme, pickScale, pickTheme } from './theme'
 import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
 import { NAV_ICONS, icons } from './icons'
 import { estimateFit } from './fit'
+import { type GameStatus, crashReport, hexCode, showCrash } from './game'
 import { type Facts, type ModFile, type Runtime, type SystemCheck, gib, modGroups, problemCount } from './system'
 
 const schema = schemaJson as Entry[]
@@ -130,6 +131,11 @@ const ui = {
   mods: { folders: [] as string[], mods: [] as ModFile[] },
   /** Off: Play starts the game with LARP_NO_MODS=1. */
   modsOn: localStorage.getItem('moka.modsOn') !== '0',
+  /** The game as tasklist and logs\moka-launch.log show it, read every few seconds. */
+  game: { running: false, crash: null } as GameStatus,
+  stopping: false,
+  /** The run whose crash card the player closed. */
+  crashSeen: Number(localStorage.getItem('moka.crashSeen') ?? 0),
 }
 
 function pickSection(stored: string | null): PageId {
@@ -164,6 +170,7 @@ async function loadInstall() {
     ui.view = await call<View>('profiles_get', { installDir: ui.installDir })
     await loadSession()
     await loadChecks()
+    await loadGame()
   } catch (error) {
     ui.installError = errorText(error)
   }
@@ -172,6 +179,54 @@ async function loadInstall() {
 async function loadChecks() {
   if (!ui.installDir) return
   ui.checks = await invoke<typeof ui.checks>('moka_pc_checks', { installDir: ui.installDir }).catch(() => [])
+}
+
+let gameKey = ''
+async function loadGame() {
+  if (!ui.installDir) return
+  const game = await invoke<GameStatus>('moka_game_status', { installDir: ui.installDir }).catch(() => null)
+  if (!game) return
+  const key = JSON.stringify(game)
+  if (key === gameKey) return
+  const crashedNow = gameKey !== '' && !game.running && showCrash(game.crash, ui.crashSeen)
+  gameKey = key
+  ui.game = game
+  if (game.running) playing = false
+  if (crashedNow && ui.page !== 'play') ui.notice = tx('crashTitle')
+  render()
+}
+
+async function stop() {
+  if (ui.stopping) return
+  ui.stopping = true
+  render()
+  await call<null>('moka_stop', { installDir: ui.installDir })
+  ui.stopping = false
+  await loadGame()
+  render()
+}
+
+function crashCause(): string {
+  const c = ui.game.crash!
+  const cause = tx(`crash.${c.id}` as Key)
+  return c.likely || c.id === 'unknown' ? cause : tx('possibleCause', cause)
+}
+
+function crashCardHtml(): string {
+  const c = ui.game.crash
+  if (!c || ui.game.running || !showCrash(c, ui.crashSeen)) return ''
+  const details = [hexCode(c.code), c.module].filter(Boolean).join(' · ')
+  return `<section class="moka-card moka-crash" role="alert">
+      <div class="moka-crash-head"><h3>${tx('crashTitle')}</h3>
+        <button class="moka-ghost" data-act="crash-dismiss" title="${esc(tx('dismiss'))}" aria-label="${esc(tx('dismiss'))}">${icons.winClose}</button></div>
+      <p>${esc(crashCause())}</p>
+      <ol>${c.steps.map(s => `<li>${esc(tx(`step.${s}` as Key))}</li>`).join('')}</ol>
+      ${c.error ? `<code class="moka-crash-error">${esc(c.error)}</code>` : ''}
+      <div class="moka-actions">
+        <button data-act="crash-copy">${icons.copy}${tx('copyReport')}</button>
+        <button data-act="crash-log">${icons.console}${tx('viewLog')}</button>
+        <code dir="ltr">${esc(details)}</code>
+      </div></section>`
 }
 
 async function loadSystem() {
@@ -367,10 +422,11 @@ async function play() {
     const ok = await call<null>('moka_play', { installDir: ui.installDir, theme, noMods: !ui.modsOn })
     if (ok !== null || !ui.notice) ui.notice = tx('started')
   } finally {
+    // Until larp.exe shows up (the status poll then clears it), or launch.ps1 gave up.
     setTimeout(() => {
       playing = false
       render()
-    }, 5000)
+    }, 15000)
     render()
   }
 }
@@ -613,6 +669,7 @@ function lookHtml(): string {
 
 function crashHtml(): string {
   const error = ui.session?.last_error
+  if (crashCardHtml()) return crashCardHtml()
   return error ? `<section class="moka-card moka-tone-warn"><h3>${tx('crashed')}</h3><code>${esc(error)}</code></section>` : ''
 }
 
@@ -640,7 +697,9 @@ function playHtml(): string {
     </section>` : ''}
     ${checksHtml()}
     ${crashHtml()}
-    <button class="moka-play" data-act="play" ${ready ? '' : 'disabled'}>${icons.play}${tx('play')}</button>`
+    ${ui.game.running
+      ? `<button class="moka-play moka-stop" data-act="stop" ${ui.stopping ? 'disabled' : ''}>${icons.stop}${tx(ui.stopping ? 'stopping' : 'stop')}</button>`
+      : `<button class="moka-play" data-act="play" ${ready ? '' : 'disabled'}>${icons.play}${tx('play')}</button>`}`
 }
 
 function pageHtml(): string {
@@ -869,6 +928,23 @@ document.addEventListener('click', event => {
   if (act === 'pick-install') void pickInstall()
   if (act === 'pick-game') void pickGame()
   if (act === 'play') void play()
+  if (act === 'stop') void stop()
+  if (act === 'crash-dismiss' && ui.game.crash) {
+    ui.crashSeen = ui.game.crash.run
+    localStorage.setItem('moka.crashSeen', String(ui.crashSeen))
+    render()
+  }
+  if (act === 'crash-copy' && ui.game.crash) {
+    void navigator.clipboard.writeText(crashReport(ui.game.crash, crashCause())).then(() => {
+      ui.notice = tx('reportCopied')
+      render()
+    })
+  }
+  if (act === 'crash-log') {
+    ui.page = 'log'
+    render()
+    void loadLog().then(render)
+  }
   if (act === 'backup') void backupNow()
   if (act === 'log-refresh') void loadLog().then(render)
   if (target.dataset.restore) void restoreBackup(target.dataset.restore)
@@ -923,4 +999,6 @@ export async function boot() {
   ui.gpuMb = await invoke<number | null>('moka_gpu_vram_mb').catch(() => null)
   await loadInstall()
   render()
+  // Running or not, and how the last run ended: redraws only when that changes.
+  setInterval(() => void loadGame(), 2500)
 }
