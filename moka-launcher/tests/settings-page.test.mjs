@@ -10,6 +10,18 @@ test('on_off_settings_become_a_switch', () => {
   assert.deepEqual(m.pickerFor(find('options', 'frame_warp')), { kind: 'toggle' })
 })
 
+test('on_off_with_default_keeps_default_as_a_segment', () => {
+  const vsync = schema.find(e => e.key === 'vsync' && e.values?.includes('default'))
+  assert.deepEqual(m.pickerFor(vsync), { kind: 'segment', options: vsync.values })
+})
+
+test('a_value_equal_to_the_default_is_not_a_change', () => {
+  const e = find('options', 'reflex2')
+  assert.equal(m.isChanged(e, null), false)
+  assert.equal(m.isChanged(e, e.default), false)
+  assert.equal(m.isChanged(e, 'ngx'), true)
+})
+
 test('a_few_short_choices_become_segment_buttons', () => {
   assert.deepEqual(m.pickerFor(find('options', 'reflex2')), { kind: 'segment', options: ['off', 'native', 'ngx', 'on'] })
 })

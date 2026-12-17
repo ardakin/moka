@@ -156,7 +156,8 @@ const SEGMENT_CHARS = 24
 export function pickerFor(e: Entry): Picker | null {
   const control = controlFor(e)
   if (control.kind !== 'select') return null
-  const options = control.options.filter(o => o !== 'default')
+  // "default" stays a choice of its own: a switch could not show it.
+  const options = control.options
   if (options.length === 2 && options.includes('on') && options.includes('off')) return { kind: 'toggle' }
   if (options.length >= 2 && options.length <= SEGMENT_MAX && options.join('').length <= SEGMENT_CHARS) {
     return { kind: 'segment', options }
@@ -164,7 +165,12 @@ export function pickerFor(e: Entry): Picker | null {
   return null
 }
 
-/** How many settings of a section have a written value. */
+/** A written value that differs from the default: LMB writes many keys with their default value. */
+export function isChanged(e: Entry, value: string | null): boolean {
+  return value !== null && value !== e.default
+}
+
+/** How many settings of a section are changed from their default. */
 export function changedCount(schema: Entry[], page: PageId, written: (e: Entry) => boolean): number {
   return schema.filter(e => placeOf(e)[0] === page && written(e)).length
 }

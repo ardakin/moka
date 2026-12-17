@@ -19,6 +19,7 @@ import {
   normalize,
   pageName,
   pickerFor,
+  isChanged,
   changedCount,
   vramSummary,
   type Entry,
@@ -295,7 +296,7 @@ async function bannerAction(action: string) {
 /** Every written setting of the section back to its default, one by one (a preset still asks once). */
 async function resetSection() {
   for (const e of sectionEntries(ui.section)) {
-    if (currentValue(e) === null) continue
+    if (!written(e)) continue
     await edit(e, null)
     if (ui.choice) return
   }
@@ -405,7 +406,7 @@ function rowHtml(e: Entry): string {
       <div class="moka-row-help">${esc(helpFor(e, ui.lang))}</div>
       <code class="moka-row-key">${e.file === 'options' ? 'options.ini' : `settings.ini [${esc(e.section ?? '')}]`} · ${esc(e.key)}</code>
     </div>
-    <div class="moka-row-control">${controlHtml(e)}${currentValue(e) === null ? '' : `<button class="moka-revert" data-reset="${esc(`${e.file}:${e.key}`)}" title="${esc(tx('resetRow'))}" aria-label="${esc(tx('resetRow'))}">${icons.revert}</button>`}</div>
+    <div class="moka-row-control">${controlHtml(e)}${!written(e) ? '' : `<button class="moka-revert" data-reset="${esc(`${e.file}:${e.key}`)}" title="${esc(tx('resetRow'))}" aria-label="${esc(tx('resetRow'))}">${icons.revert}</button>`}</div>
   </div>`
 }
 
@@ -535,7 +536,7 @@ function pageHtml(): string {
   return settingsHtml()
 }
 
-const written = (e: Entry) => currentValue(e) !== null
+const written = (e: Entry) => isChanged(e, currentValue(e))
 
 function settingsHtml(): string {
   const sections = PAGES.map(p => {
