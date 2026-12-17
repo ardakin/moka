@@ -9,6 +9,7 @@ mod first_run;
 mod hardware;
 mod instance;
 mod lmb_ini;
+mod lmb_log;
 mod moka_profiles;
 mod moka_shaders;
 mod moka_install;
@@ -733,6 +734,7 @@ fn main() {
             moka_install::moka_inspect_install,
             moka_install::moka_set_game_dir,
             moka_launch::moka_play,
+            lmb_log::moka_last_session,
             moka_shaders::moka_prepare_shaders,
             moka_profiles::profiles_get,
             moka_profiles::profiles_try,

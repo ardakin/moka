@@ -16,7 +16,9 @@ import {
   rowsFor,
   search,
   valid,
+  vramSummary,
   type Entry,
+  type Session,
   type Lang,
   type PageId,
   type Preset,
@@ -55,6 +57,7 @@ const ui = {
   notice: '',
   shaders: { running: false, done: 0, total: 0, text: '' },
   choice: null as { entry: Entry; value: string | null } | null,
+  session: null as Session | null,
 }
 
 const T = {
@@ -98,6 +101,8 @@ const T = {
   results: { tr: 'Arama sonuçları', en: 'Search results' },
   none: { tr: 'Sonuç yok.', en: 'No results.' },
   profile: { tr: 'Profil', en: 'Profile' },
+  lastSession: { tr: 'Son oturum', en: 'Last session' },
+  crashed: { tr: 'Son oturumdaki son hata', en: 'Last error in the last session' },
 }
 const tx = (key: keyof typeof T) => T[key][ui.lang]
 
@@ -125,9 +130,15 @@ async function loadInstall() {
     ui.install = await invoke<Install>('moka_inspect_install', { installDir: ui.installDir })
     ui.installError = ''
     ui.view = await call<View>('profiles_get', { installDir: ui.installDir })
+    await loadSession()
   } catch (error) {
     ui.installError = errorText(error)
   }
+}
+
+async function loadSession() {
+  if (!ui.installDir) return
+  ui.session = await invoke<Session | null>('moka_last_session', { installDir: ui.installDir }).catch(() => null)
 }
 
 async function pickInstall() {
@@ -301,6 +312,17 @@ function profileBarHtml(): string {
   return `<div class="moka-profile"><label>${tx('profile')} <select data-profile>${choices}</select></label></div>${bannerHtml}`
 }
 
+function sessionHtml(): string {
+  const v = vramSummary(ui.session, ui.lang)
+  return `<section class="moka-card moka-tone-${v.tone}"><h3>${tx('lastSession')}</h3>
+    <p>${esc(v.text)}</p>${v.detail ? `<p class="moka-hint">${esc(v.detail)}</p>` : ''}</section>`
+}
+
+function crashHtml(): string {
+  const error = ui.session?.last_error
+  return error ? `<section class="moka-card moka-tone-warn"><h3>${tx('crashed')}</h3><code>${esc(error)}</code></section>` : ''
+}
+
 function playHtml(): string {
   const install = ui.install
   const game = install?.game_dir ?? ''
@@ -323,6 +345,7 @@ function playHtml(): string {
       </div>
       ${s.running || s.text ? `<div class="moka-progress"><div style="width:${pct}%"></div></div><p class="moka-hint">${s.total ? `${s.done} / ${s.total} (${pct}%)` : ''} ${esc(s.text)}</p>` : ''}
     </section>` : ''}
+    ${crashHtml()}
     <button class="moka-play" data-act="play" ${ready ? '' : 'disabled'}>${tx('play')}</button>`
 }
 
@@ -333,7 +356,7 @@ function pageHtml(): string {
   }
   if (ui.page === 'play') return playHtml()
   if (!ui.view) return `<p class="moka-hint">${tx('setupHint')}</p>`
-  return rowsFor(schema, ui.page, ui.lang)
+  return (ui.page === 'vram' ? sessionHtml() : '') + rowsFor(schema, ui.page, ui.lang)
     .map(g => `<h3 class="moka-group">${esc(g.title)}</h3>${g.entries.map(rowHtml).join('')}`)
     .join('')
 }
@@ -392,6 +415,7 @@ document.addEventListener('click', event => {
     ui.page = page as typeof ui.page
     ui.query = ''
     render()
+    if (page === 'vram' || page === 'play') void loadSession().then(render)
   }
   if (target.hasAttribute('data-lang')) {
     ui.lang = ui.lang === 'tr' ? 'en' : 'tr'

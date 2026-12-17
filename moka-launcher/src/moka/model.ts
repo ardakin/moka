@@ -200,3 +200,37 @@ export function profileChoices(store: Store, presets: Preset[], lang: Lang) {
 export function mustChoose(view: { outcome: string | null }): boolean {
   return view.outcome === 'needsChoice'
 }
+
+// ---- last session (logs\play.log.err) ----
+
+export interface Session {
+  vram_max_mb: number | null
+  budget_mb: number | null
+  fits: boolean | null
+  fps_avg: number | null
+  fps_low: number | null
+  last_error: string | null
+}
+
+export function vramSummary(s: Session | null, lang: Lang): { tone: 'ok' | 'warn' | 'none'; text: string; detail: string } {
+  if (!s || s.vram_max_mb === null || s.budget_mb === null) {
+    const text = lang === 'tr' ? 'Henüz oturum kaydı yok: bir kez oyna.' : 'No session log yet: play once.'
+    return { tone: 'none', text, detail: '' }
+  }
+  const pct = Math.round((s.vram_max_mb / s.budget_mb) * 100)
+  const used = `${s.vram_max_mb} MB / ${s.budget_mb} MB`
+  const text = s.fits
+    ? lang === 'tr'
+      ? `Son oturum sığdı: en çok ${used} (%${pct}).`
+      : `Last session fit: at most ${used} (${pct}%).`
+    : lang === 'tr'
+      ? `Son oturum bütçeyi aştı: en çok ${used} (%${pct}). Uzak dokular bulanıklaşabilir.`
+      : `Last session went over budget: at most ${used} (${pct}%). Far textures may blur.`
+  const fps =
+    s.fps_avg === null
+      ? ''
+      : lang === 'tr'
+        ? `Ortalama ${s.fps_avg.toFixed(1)} FPS, en düşük %10: ${s.fps_low?.toFixed(1) ?? '—'} FPS.`
+        : `Average ${s.fps_avg.toFixed(1)} FPS, lowest 10%: ${s.fps_low?.toFixed(1) ?? '—'} FPS.`
+  return { tone: s.fits ? 'ok' : 'warn', text, detail: fps }
+}

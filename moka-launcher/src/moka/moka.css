@@ -157,3 +157,6 @@ button:disabled { opacity: .45; cursor: default; }
   border-radius: 12px;
 }
 .moka-dialog input { flex: 1; padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.moka-tone-ok { border-color: var(--ok); }
+.moka-tone-warn { border-color: var(--warn); }
+.moka-tone-warn code { white-space: pre-wrap; color: var(--warn); }

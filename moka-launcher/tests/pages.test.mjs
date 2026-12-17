@@ -57,3 +57,16 @@ test('controls_follow_values_range_and_pattern', () => {
   assert.equal(m.valid(find('settings', 'gamma'), '31'), false)
   assert.equal(m.valid(find('settings', 'gamma'), 'default'), true)
 })
+
+test('vram_summary_says_if_it_fits', () => {
+  const fits = m.vramSummary({ vram_max_mb: 6348, budget_mb: 6939, fits: true, fps_avg: 30.49, fps_low: 28.7, last_error: null }, 'tr')
+  assert.equal(fits.tone, 'ok')
+  assert.match(fits.text, /6348 MB/)
+  assert.match(fits.text, /6939 MB/)
+  assert.match(fits.text, /%91/)
+  assert.match(fits.detail, /30\.5 FPS/)
+  const over = m.vramSummary({ vram_max_mb: 7200, budget_mb: 6939, fits: false, fps_avg: null, fps_low: null, last_error: null }, 'en')
+  assert.equal(over.tone, 'warn')
+  assert.match(over.text, /over/)
+  assert.equal(m.vramSummary(null, 'tr').tone, 'none')
+})
