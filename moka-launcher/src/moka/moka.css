@@ -1,0 +1,159 @@
+/* Moka launcher: layout on top of VODKA's theme tokens (theme.css). */
+@font-face {
+  font-family: 'Archivo';
+  src: url('../fonts/archivo-latin.woff2') format('woff2');
+  font-weight: 100 900;
+}
+
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
+body { font: 14px/1.45 'Archivo', system-ui, sans-serif; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+
+.moka {
+  display: grid;
+  grid-template: 'bar bar' 44px 'nav main' 1fr / 180px 1fr;
+  height: 100vh;
+}
+
+.moka-titlebar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 0 16px;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+.moka-wordmark { font-weight: 800; letter-spacing: .04em; color: #ff4fa3; margin-right: auto; }
+.moka-search {
+  width: 280px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.moka-lang, .moka-win {
+  height: 44px;
+  min-width: 44px;
+  background: none;
+  border: 0;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.moka-lang:hover, .moka-win:hover { background: var(--surface-hover); color: var(--fg); }
+
+.moka-nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  background: var(--bg-elevated);
+  border-right: 1px solid var(--border);
+}
+.moka-nav button {
+  text-align: left;
+  padding: 9px 12px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.moka-nav button:hover { background: var(--surface-hover); color: var(--fg); }
+.moka-nav button.active { background: var(--surface); color: var(--fg); box-shadow: inset 3px 0 0 #ff4fa3; }
+
+.moka-main { grid-area: main; overflow-y: auto; padding: 20px 28px 40px; }
+.moka-main h2, .moka-main h3 { margin: 18px 0 8px; }
+.moka-group { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--fg-subtle); }
+
+.moka-card {
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.moka-card h3 { margin-top: 0; }
+.moka-hint { color: var(--fg-muted); margin: 6px 0; }
+.moka-error, .moka-notice { color: var(--warn); }
+.moka-field { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.moka-field span { width: 120px; color: var(--fg-muted); }
+.moka-field code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moka-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+button[data-act], .moka-banner button, .moka-actions button {
+  padding: 7px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:disabled { opacity: .45; cursor: default; }
+
+.moka-play {
+  display: block;
+  width: 220px;
+  margin-top: 18px;
+  padding: 14px 0 !important;
+  font-size: 18px;
+  font-weight: 800;
+  background: var(--accent) !important;
+  color: var(--accent-fg);
+  border: 0 !important;
+}
+
+.moka-progress { height: 8px; margin-top: 12px; background: var(--surface); border-radius: 4px; overflow: hidden; }
+.moka-progress div { height: 100%; background: #ff4fa3; transition: width .3s; }
+
+.moka-profile select, .moka-row-control select, .moka-row-control input {
+  min-width: 190px;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.moka-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 1px solid #ff4fa3;
+  border-radius: 10px;
+  background: color-mix(in srgb, #ff4fa3 10%, var(--bg-elevated));
+}
+.moka-banner span { margin-right: auto; }
+
+.moka-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.moka-row-text { flex: 1; min-width: 0; }
+.moka-row-label { font-weight: 600; }
+.moka-row-help { color: var(--fg-muted); font-size: 13px; }
+.moka-row-key { color: var(--fg-subtle); font-size: 11px; }
+.moka-badge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  color: var(--fg-subtle);
+}
+.moka-badge.live { border-color: var(--ok); color: var(--ok); }
+
+.moka-modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(0 0 0 / .55); }
+.moka-dialog {
+  width: min(520px, 90vw);
+  padding: 18px 20px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+}
+.moka-dialog input { flex: 1; padding: 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }

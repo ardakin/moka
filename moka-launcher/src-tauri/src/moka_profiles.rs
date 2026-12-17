@@ -45,6 +45,9 @@ pub struct Store {
     pub custom: Values,
     pub saved: BTreeMap<String, Values>,
     pub active: Active,
+    /// What Moka last wrote; a file value that differs was changed in game (F10).
+    #[serde(default)]
+    pub applied: Option<Values>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -84,7 +87,7 @@ impl Store {
             settings: values_of(settings, true),
         };
         moka_defaults(&mut custom);
-        Store { custom, saved: BTreeMap::new(), active: Active::Custom }
+        Store { custom, saved: BTreeMap::new(), active: Active::Custom, applied: None }
     }
 
     pub fn active_values(&self, presets: &Presets) -> Values {
@@ -123,6 +126,31 @@ impl Store {
         self.saved.insert(name.to_owned(), values);
         self.active = Active::Saved(name.to_owned());
         Ok(())
+    }
+
+    /// Takes changes made in game (the files differ from what Moka wrote) into the
+    /// active Custom or saved profile. A tried preset takes nothing: presets never change.
+    pub fn absorb(&mut self, on_disk: &Values, applied: &Values) {
+        let target = match &self.active {
+            Active::Preset(_) => return,
+            Active::Custom => &mut self.custom,
+            Active::Saved(name) => match self.saved.get_mut(name) {
+                Some(values) => values,
+                None => return,
+            },
+        };
+        let changed = |disk: &Map, wrote: &Map| -> Vec<(String, Option<String>)> {
+            disk.iter()
+                .filter(|(k, v)| wrote.get(*k) != Some(*v))
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect()
+        };
+        for (k, v) in changed(&on_disk.options, &applied.options) {
+            target.options.insert(k, v);
+        }
+        for (k, v) in changed(&on_disk.settings, &applied.settings) {
+            target.settings.insert(k, v);
+        }
     }
 
     /// Edits the active profile. A preset is never edited: the person chooses
@@ -391,5 +419,34 @@ mod tests {
         s.try_preset("series-s");
         save(dir.path(), &s).unwrap();
         assert_eq!(load(dir.path()).unwrap(), s);
+    }
+
+    #[test]
+    fn absorb_keeps_in_game_changes() {
+        let presets = builtin_presets();
+        let mut s = store();
+        let applied = s.active_values(&presets);
+        let mut on_disk = applied.clone();
+        on_disk.settings.insert("frame_rate".into(), Some("60".into()));
+        on_disk.settings.insert("reflex".into(), Some("boost".into()));
+        s.absorb(&on_disk, &applied);
+        assert_eq!(s.custom.settings["frame_rate"].as_deref(), Some("60"));
+        assert_eq!(s.custom.settings["reflex"].as_deref(), Some("boost"));
+        assert_eq!(s.custom.options["reflex2"].as_deref(), Some("ngx"));
+    }
+
+    #[test]
+    fn absorb_never_changes_a_preset_or_custom_while_trying() {
+        let presets = builtin_presets();
+        let pristine = builtin_presets();
+        let mut s = store();
+        s.try_preset("series-s");
+        let applied = s.active_values(&presets);
+        let mut on_disk = applied.clone();
+        on_disk.settings.insert("frame_rate".into(), Some("60".into()));
+        let before = s.clone();
+        s.absorb(&on_disk, &applied);
+        assert_eq!(s, before);
+        assert_eq!(presets, pristine);
     }
 }

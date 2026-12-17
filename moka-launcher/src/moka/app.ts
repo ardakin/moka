@@ -1,0 +1,432 @@
+// Moka launcher UI: Play page, settings pages from the LMB schema, profile bar.
+import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { open } from '@tauri-apps/plugin-dialog'
+import schemaJson from '../settings-schema.json'
+import {
+  PAGES,
+  badges,
+  banner,
+  controlFor,
+  helpFor,
+  labelFor,
+  mustChoose,
+  profileChoices,
+  rowsFor,
+  search,
+  valid,
+  type Entry,
+  type Lang,
+  type PageId,
+  type Preset,
+  type Store,
+  type Values,
+} from './model'
+
+const schema = schemaJson as Entry[]
+
+interface Install {
+  root: string
+  bin: string
+  data: string
+  logs: string
+  game_dir: string | null
+}
+interface View {
+  store: Store
+  presets: Preset[]
+  values: Values
+  outcome: string | null
+}
+type ShaderEvent =
+  | { kind: 'progress'; done: number; total: number }
+  | { kind: 'line'; text: string }
+  | { kind: 'finished'; ok: boolean; message: string }
+
+const ui = {
+  lang: (localStorage.getItem('moka.lang') as Lang | null) ?? (navigator.language.startsWith('tr') ? 'tr' : 'en'),
+  page: 'play' as 'play' | PageId,
+  installDir: localStorage.getItem('moka.install') ?? '',
+  install: null as Install | null,
+  installError: '',
+  view: null as View | null,
+  query: '',
+  notice: '',
+  shaders: { running: false, done: 0, total: 0, text: '' },
+  choice: null as { entry: Entry; value: string | null } | null,
+}
+
+const T = {
+  play: { tr: 'Oyna', en: 'Play' },
+  installDir: { tr: 'LMB klasörü', en: 'LMB folder' },
+  gameDir: { tr: 'Oyun klasörü', en: 'Game folder' },
+  pick: { tr: 'Seç…', en: 'Browse…' },
+  setupHint: {
+    tr: 'Moka, LMB motorunu çalıştırır. İçinde bin\\launch.ps1 olan LMB klasörünü seç.',
+    en: 'Moka drives the LMB engine. Pick the LMB folder that has bin\\launch.ps1.',
+  },
+  gameHint: { tr: 'game_scarlett_master.exe olan klasörü seç.', en: 'Pick the folder with game_scarlett_master.exe.' },
+  shaders: { tr: 'Shader hazırlığı', en: 'Shader preparation' },
+  essential: { tr: 'Hızlı hazırla', en: 'Prepare (quick)' },
+  full: { tr: 'Tümünü hazırla', en: 'Prepare (all)' },
+  shadersHint: {
+    tr: 'Oyuna girmeden önce shaderları derler; ilk dakikalardaki takılmaları azaltır.',
+    en: 'Compiles shaders before you play, so the first minutes stutter less.',
+  },
+  search: { tr: 'Ayar ara…', en: 'Search settings…' },
+  live: { tr: 'oyun içinde değişir', en: 'changes in game' },
+  restart: { tr: 'yeniden başlatınca', en: 'on next start' },
+  notWritten: { tr: 'varsayılan (yazılmaz)', en: 'default (not written)' },
+  back: { tr: "Custom'a dön", en: 'Back to Custom' },
+  copy: { tr: "Custom'a kopyala…", en: 'Copy to Custom…' },
+  saveAs: { tr: 'Farklı kaydet…', en: 'Save as…' },
+  copyConfirm: {
+    tr: 'Bu hazır ayar Custom profilinin yerine geçecek. Custom ayarların silinir. Devam edilsin mi?',
+    en: 'This preset will replace your Custom profile. Your Custom settings are lost. Continue?',
+  },
+  chooseTitle: {
+    tr: 'Bir hazır ayarı deniyorsun; hazır ayarlar değiştirilmez. Değişikliği nereye kaydedelim?',
+    en: 'You are trying a preset; presets are never changed. Where should the change go?',
+  },
+  newProfile: { tr: 'Yeni profil adı', en: 'New profile name' },
+  saveAsNew: { tr: 'Yeni profil olarak kaydet', en: 'Save as a new profile' },
+  copyThenEdit: { tr: "Custom'a kopyala ve değiştir", en: 'Copy to Custom, then change' },
+  cancel: { tr: 'Vazgeç', en: 'Cancel' },
+  running: { tr: 'Oyun açık: önce kapat.', en: 'The game is running: close it first.' },
+  started: { tr: 'Oyun başlatıldı. Kayıt: logs\\moka-launch.log', en: 'Game started. Log: logs\\moka-launch.log' },
+  results: { tr: 'Arama sonuçları', en: 'Search results' },
+  none: { tr: 'Sonuç yok.', en: 'No results.' },
+  profile: { tr: 'Profil', en: 'Profile' },
+}
+const tx = (key: keyof typeof T) => T[key][ui.lang]
+
+const esc = (text: string) =>
+  text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+
+const errorText = (error: unknown) => (typeof error === 'string' ? error : error instanceof Error ? error.message : String(error))
+
+async function call<T>(command: string, args: Record<string, unknown>): Promise<T | null> {
+  try {
+    ui.notice = ''
+    return await invoke<T>(command, args)
+  } catch (error) {
+    ui.notice = errorText(error)
+    render()
+    return null
+  }
+}
+
+async function loadInstall() {
+  ui.install = null
+  ui.view = null
+  if (!ui.installDir) return
+  try {
+    ui.install = await invoke<Install>('moka_inspect_install', { installDir: ui.installDir })
+    ui.installError = ''
+    ui.view = await call<View>('profiles_get', { installDir: ui.installDir })
+  } catch (error) {
+    ui.installError = errorText(error)
+  }
+}
+
+async function pickInstall() {
+  const dir = await open({ directory: true })
+  if (typeof dir !== 'string') return
+  ui.installDir = dir
+  localStorage.setItem('moka.install', dir)
+  await loadInstall()
+  render()
+}
+
+async function pickGame() {
+  const dir = await open({ directory: true })
+  if (typeof dir !== 'string' || !ui.install) return
+  const install = await call<Install>('moka_set_game_dir', { installDir: ui.installDir, gameDir: dir })
+  if (install) ui.install = install
+  render()
+}
+
+function currentValue(e: Entry): string | null {
+  const map = ui.view?.values[e.file] ?? {}
+  return e.key in map ? map[e.key] : null
+}
+
+async function edit(e: Entry, value: string | null) {
+  if (value !== null && !valid(e, value)) {
+    ui.notice = `${labelFor(e, ui.lang)}: ${value}?`
+    render()
+    return
+  }
+  const key = { file: e.file, key: e.key }
+  const view = await call<View>('profiles_edit', { installDir: ui.installDir, key, value })
+  if (!view) return
+  if (mustChoose(view)) {
+    ui.view = view
+    await choose(e, value)
+    return
+  }
+  ui.view = view
+  render()
+}
+
+/** A change while a preset is tried: the person picks where it goes (dialog in render). */
+async function choose(e: Entry, value: string | null) {
+  ui.choice = { entry: e, value }
+  render()
+}
+
+async function resolveChoice(how: 'saveAs' | 'copy' | 'cancel') {
+  const choice = ui.choice
+  ui.choice = null
+  const active = ui.view?.store.active
+  if (!choice || how === 'cancel' || active?.kind !== 'preset') return render()
+  let view: View | null = null
+  if (how === 'saveAs') {
+    const name = document.querySelector<HTMLInputElement>('[data-choice-name]')?.value.trim() ?? ''
+    if (!name) {
+      ui.choice = choice
+      return render()
+    }
+    view = await call<View>('profiles_save_as', { installDir: ui.installDir, name })
+  } else {
+    view = await call<View>('profiles_copy', { installDir: ui.installDir, id: active.name, confirmed: true })
+  }
+  if (!view) return
+  ui.view = view
+  await edit(choice.entry, choice.value)
+}
+
+async function selectProfile(value: string) {
+  const [kind, ...rest] = value.split(':')
+  const name = rest.join(':')
+  const args = { installDir: ui.installDir }
+  const view =
+    kind === 'custom'
+      ? await call<View>('profiles_back', args)
+      : kind === 'preset'
+        ? await call<View>('profiles_try', { ...args, id: name })
+        : await call<View>('profiles_select_saved', { ...args, name })
+  if (view) ui.view = view
+  render()
+}
+
+async function bannerAction(action: string) {
+  const store = ui.view?.store
+  if (!store || store.active.kind !== 'preset') return
+  const id = store.active.name
+  let view: View | null = null
+  if (action === 'back') view = await call<View>('profiles_back', { installDir: ui.installDir })
+  if (action === 'copy' && window.confirm(tx('copyConfirm'))) {
+    view = await call<View>('profiles_copy', { installDir: ui.installDir, id, confirmed: true })
+  }
+  if (action === 'saveAs') {
+    const name = window.prompt(`${tx('newProfile')}:`, '')
+    if (name?.trim()) view = await call<View>('profiles_save_as', { installDir: ui.installDir, name })
+  }
+  if (view) ui.view = view
+  render()
+}
+
+async function play() {
+  const ok = await call<null>('moka_play', { installDir: ui.installDir })
+  if (ok !== null || !ui.notice) ui.notice = tx('started')
+  render()
+}
+
+async function prepareShaders(tier: 'essential' | 'full') {
+  ui.shaders = { running: true, done: 0, total: 0, text: '' }
+  render()
+  const result = await call<null>('moka_prepare_shaders', { installDir: ui.installDir, tier })
+  if (result === null && ui.notice) {
+    ui.shaders.running = false
+    render()
+  }
+}
+
+void listen<ShaderEvent>('moka-shaders', ({ payload }) => {
+  if (payload.kind === 'progress') Object.assign(ui.shaders, { done: payload.done, total: payload.total })
+  if (payload.kind === 'line') ui.shaders.text = payload.text.replace(/^.*precompile: /, '')
+  if (payload.kind === 'finished') {
+    ui.shaders.running = false
+    ui.shaders.text = payload.message
+    if (payload.ok && ui.shaders.total) ui.shaders.done = ui.shaders.total
+  }
+  render()
+})
+
+// ---- drawing ----
+
+function controlHtml(e: Entry): string {
+  const value = currentValue(e)
+  const id = `${e.file}:${e.key}`
+  const control = controlFor(e)
+  if (control.kind === 'select') {
+    const options = control.options
+      .map(o => `<option value="${esc(o)}"${o === value ? ' selected' : ''}>${esc(o)}</option>`)
+      .join('')
+    const unset = `<option value=""${value === null ? ' selected' : ''}>${tx('notWritten')}${e.default ? ` · ${esc(e.default)}` : ''}</option>`
+    return `<select data-edit="${esc(id)}">${unset}${options}</select>`
+  }
+  const attrs = control.kind === 'number' ? `type="number" min="${control.min}" max="${control.max}" step="any"` : 'type="text"'
+  return `<input ${attrs} data-edit="${esc(id)}" value="${esc(value ?? '')}" placeholder="${esc(e.default || tx('notWritten'))}">`
+}
+
+function rowHtml(e: Entry): string {
+  const badge = badges(e).includes('live')
+    ? `<span class="moka-badge live">${tx('live')}</span>`
+    : `<span class="moka-badge">${tx('restart')}</span>`
+  return `<div class="moka-row">
+    <div class="moka-row-text">
+      <div class="moka-row-label">${esc(labelFor(e, ui.lang))} ${badge}</div>
+      <div class="moka-row-help">${esc(helpFor(e, ui.lang))}</div>
+      <code class="moka-row-key">${e.file === 'options' ? 'options.ini' : `settings.ini [${esc(e.section ?? '')}]`} · ${esc(e.key)}</code>
+    </div>
+    <div class="moka-row-control">${controlHtml(e)}</div>
+  </div>`
+}
+
+function profileBarHtml(): string {
+  const view = ui.view
+  if (!view) return ''
+  const choices = profileChoices(view.store, view.presets, ui.lang)
+    .map(c => `<option value="${esc(c.value)}"${c.selected ? ' selected' : ''}>${esc(c.label)}</option>`)
+    .join('')
+  const b = banner(view.store, view.presets, ui.lang)
+  const bannerHtml = b
+    ? `<div class="moka-banner"><span>${esc(b.text)}</span>${b.actions
+        .map(a => `<button data-banner="${a}">${tx(a as 'back' | 'copy' | 'saveAs')}</button>`)
+        .join('')}</div>`
+    : ''
+  return `<div class="moka-profile"><label>${tx('profile')} <select data-profile>${choices}</select></label></div>${bannerHtml}`
+}
+
+function playHtml(): string {
+  const install = ui.install
+  const game = install?.game_dir ?? ''
+  const s = ui.shaders
+  const pct = s.total ? Math.round((s.done / s.total) * 100) : 0
+  const ready = Boolean(install && game)
+  return `<section class="moka-card">
+      <p class="moka-hint">${tx('setupHint')}</p>
+      <div class="moka-field"><span>${tx('installDir')}</span><code>${esc(ui.installDir || '—')}</code><button data-act="pick-install">${tx('pick')}</button></div>
+      ${ui.installError ? `<p class="moka-error">${esc(ui.installError)}</p>` : ''}
+      ${install ? `<div class="moka-field"><span>${tx('gameDir')}</span><code>${esc(game || '—')}</code><button data-act="pick-game">${tx('pick')}</button></div>` : ''}
+      ${install && !game ? `<p class="moka-hint">${tx('gameHint')}</p>` : ''}
+    </section>
+    ${install ? `<section class="moka-card">
+      <h3>${tx('shaders')}</h3>
+      <p class="moka-hint">${tx('shadersHint')}</p>
+      <div class="moka-actions">
+        <button data-act="shaders-essential" ${s.running ? 'disabled' : ''}>${tx('essential')}</button>
+        <button data-act="shaders-full" ${s.running ? 'disabled' : ''}>${tx('full')}</button>
+      </div>
+      ${s.running || s.text ? `<div class="moka-progress"><div style="width:${pct}%"></div></div><p class="moka-hint">${s.total ? `${s.done} / ${s.total} (${pct}%)` : ''} ${esc(s.text)}</p>` : ''}
+    </section>` : ''}
+    <button class="moka-play" data-act="play" ${ready ? '' : 'disabled'}>${tx('play')}</button>`
+}
+
+function pageHtml(): string {
+  if (ui.query.trim()) {
+    const found = search(schema, ui.query, ui.lang)
+    return `<h2>${tx('results')}</h2>${found.length ? found.map(rowHtml).join('') : `<p class="moka-hint">${tx('none')}</p>`}`
+  }
+  if (ui.page === 'play') return playHtml()
+  if (!ui.view) return `<p class="moka-hint">${tx('setupHint')}</p>`
+  return rowsFor(schema, ui.page, ui.lang)
+    .map(g => `<h3 class="moka-group">${esc(g.title)}</h3>${g.entries.map(rowHtml).join('')}`)
+    .join('')
+}
+
+function choiceHtml(): string {
+  if (!ui.choice) return ''
+  return `<div class="moka-modal"><div class="moka-dialog">
+    <p>${tx('chooseTitle')}</p>
+    <p class="moka-hint">${esc(labelFor(ui.choice.entry, ui.lang))} = ${esc(ui.choice.value ?? tx('notWritten'))}</p>
+    <label class="moka-field"><span>${tx('newProfile')}</span><input data-choice-name></label>
+    <div class="moka-actions">
+      <button data-choice="saveAs">${tx('saveAsNew')}</button>
+      <button data-choice="copy">${tx('copyThenEdit')}</button>
+      <button data-choice="cancel">${tx('cancel')}</button>
+    </div>
+    <p class="moka-hint">${tx('copyConfirm')}</p>
+  </div></div>`
+}
+
+function render() {
+  const app = document.getElementById('app')!
+  const nav = [{ id: 'play', tr: T.play.tr, en: T.play.en }, ...PAGES]
+    .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${p[ui.lang]}</button>`)
+    .join('')
+  const scroll = document.querySelector('.moka-main')?.scrollTop ?? 0
+  app.innerHTML = `<div class="moka">
+    <header class="moka-titlebar" data-tauri-drag-region>
+      <span class="moka-wordmark" data-tauri-drag-region>Moka</span>
+      <input class="moka-search" data-search placeholder="${tx('search')}" value="${esc(ui.query)}">
+      <button class="moka-lang" data-lang>${ui.lang === 'tr' ? 'EN' : 'TR'}</button>
+      <button class="moka-win" data-win="min">–</button><button class="moka-win" data-win="close">×</button>
+    </header>
+    <nav class="moka-nav">${nav}</nav>
+    <main class="moka-main">
+      ${ui.page !== 'play' || ui.query ? profileBarHtml() : ''}
+      ${ui.notice ? `<p class="moka-notice">${esc(ui.notice)}</p>` : ''}
+      ${pageHtml()}
+    </main>
+    ${choiceHtml()}
+  </div>`
+  const main = document.querySelector('.moka-main')
+  if (main) main.scrollTop = scroll
+  const search = document.querySelector<HTMLInputElement>('[data-search]')
+  if (search && document.activeElement !== search && ui.query) {
+    search.focus()
+    search.setSelectionRange(ui.query.length, ui.query.length)
+  }
+}
+
+document.addEventListener('click', event => {
+  const target = (event.target as HTMLElement).closest<HTMLElement>('button')
+  if (!target) return
+  const { page, act, banner: bannerAct, win, choice } = target.dataset
+  if (choice) return void resolveChoice(choice as 'saveAs' | 'copy' | 'cancel')
+  if (page) {
+    ui.page = page as typeof ui.page
+    ui.query = ''
+    render()
+  }
+  if (target.hasAttribute('data-lang')) {
+    ui.lang = ui.lang === 'tr' ? 'en' : 'tr'
+    localStorage.setItem('moka.lang', ui.lang)
+    render()
+  }
+  if (win === 'min') void getCurrentWindow().minimize()
+  if (win === 'close') void getCurrentWindow().close()
+  if (bannerAct) void bannerAction(bannerAct)
+  if (act === 'pick-install') void pickInstall()
+  if (act === 'pick-game') void pickGame()
+  if (act === 'play') void play()
+  if (act === 'shaders-essential') void prepareShaders('essential')
+  if (act === 'shaders-full') void prepareShaders('full')
+})
+
+document.addEventListener('change', event => {
+  const el = event.target as HTMLInputElement | HTMLSelectElement
+  if (el.matches('[data-profile]')) return void selectProfile(el.value)
+  const id = el.dataset.edit
+  if (!id) return
+  const [file, key] = id.split(':')
+  const entry = schema.find(e => e.file === file && e.key === key)
+  if (entry) void edit(entry, el.value === '' ? null : el.value)
+})
+
+document.addEventListener('input', event => {
+  const el = event.target as HTMLInputElement
+  if (!el.matches('[data-search]')) return
+  ui.query = el.value
+  render()
+})
+
+export async function boot() {
+  render()
+  await loadInstall()
+  render()
+}

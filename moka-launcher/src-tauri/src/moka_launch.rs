@@ -87,6 +87,38 @@ pub fn play(install: &Path, values: &Values, host: &mut dyn Host) -> Result<()> 
     host.spawn(&play_plan(install, values))
 }
 
+/// The files as they are now; settings keys outside the schema are left out (Moka cannot write them back).
+pub fn on_disk(install: &Path) -> Result<Values> {
+    let options = lmb_ini::read(&options_path(install))?;
+    let settings = lmb_ini::read(&settings_path(install))?;
+    let layout = lmb_ini::settings_layout();
+    Ok(Values {
+        options: options.entries(None).into_iter().map(|(k, v)| (k, Some(v))).collect(),
+        settings: lmb_ini::values(&settings)
+            .into_iter()
+            .filter(|(k, _)| layout.iter().any(|(known, _)| known == k))
+            .map(|(k, v)| (k, Some(v)))
+            .collect(),
+    })
+}
+
+/// Play with the profile store: in-game changes since the last Play go into the active
+/// profile first, then the profile is written and the engine started.
+pub fn play_store(
+    install: &Path,
+    store: &mut crate::moka_profiles::Store,
+    presets: &crate::moka_profiles::Presets,
+    host: &mut dyn Host,
+) -> Result<()> {
+    if let Some(applied) = store.applied.clone() {
+        store.absorb(&on_disk(install)?, &applied);
+    }
+    let values = store.active_values(presets);
+    play(install, &values, host)?;
+    store.applied = Some(on_disk(install)?);
+    Ok(())
+}
+
 /// The real machine: tasklist for the running check, powershell for the start.
 pub struct System;
 
@@ -137,9 +169,10 @@ impl Host for System {
 #[tauri::command]
 pub fn moka_play(install_dir: PathBuf) -> std::result::Result<(), String> {
     let run = || -> Result<()> {
-        let store = crate::moka_profiles::load(&install_dir)?;
-        let values = store.active_values(&crate::moka_profiles::builtin_presets());
-        play(&install_dir, &values, &mut System)
+        let mut store = crate::moka_profiles::load(&install_dir)?;
+        let presets = crate::moka_profiles::builtin_presets();
+        play_store(&install_dir, &mut store, &presets, &mut System)?;
+        crate::moka_profiles::save(&install_dir, &store)
     };
     run().map_err(|error| format!("{error:#}"))
 }
@@ -247,5 +280,23 @@ mod tests {
     #[test]
     fn game_processes_match_lmb_exes() {
         assert_eq!(GAME_PROCESSES, ["larp.exe", "larp-znver5.exe"]);
+    }
+
+    #[test]
+    fn in_game_change_survives_next_play() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("bin")).unwrap();
+        let presets = crate::moka_profiles::builtin_presets();
+        let mut store = crate::moka_profiles::Store::first(&lmb_ini::parse(""), &lmb_ini::parse("[picture]\nframe_rate = 30\n"));
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let mut host = Fake { running: false, events, install: dir.path().into() };
+        play_store(dir.path(), &mut store, &presets, &mut host).unwrap();
+        // F10 in game writes 60 into settings.ini.
+        let path = settings_path(dir.path());
+        let text = std::fs::read_to_string(&path).unwrap().replace("frame_rate = 30", "frame_rate = 60");
+        std::fs::write(&path, text).unwrap();
+        play_store(dir.path(), &mut store, &presets, &mut host).unwrap();
+        assert_eq!(store.custom.settings["frame_rate"].as_deref(), Some("60"));
+        assert!(std::fs::read_to_string(&path).unwrap().contains("frame_rate = 60"));
     }
 }
