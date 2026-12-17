@@ -1003,7 +1003,9 @@ Get-ChildItem env:LARP_* | Where-Object {
         'LARP_RESOLUTION', 'LARP_DLSS_RR_SCALE',
         'LARP_AUDIO_LOGICAL_CAP', 'LARP_AUDIO_MIXER_DEMOTE', 'LARP_AUDIO_PACER_HIRES', 'LARP_AUDIO_PRIO',
         'LARP_AUDIO_SPATIAL_PCM', 'LARP_AUDIO_TIMING', 'LARP_AUDIO_TELEMETRY', 'LARP_PAD_PARTIAL_TRIGGER',
-        'LARP_SHADER_REPLACE'
+        'LARP_SHADER_REPLACE',
+        # Moka's launcher: the in-game colours (its theme) and the switch that turns mods off for a run.
+        'LARP_OVERLAY_THEME', 'LARP_NO_MODS'
     )
 } | ForEach-Object { Remove-Item "env:$($_.Name)" }
 foreach ($k in $keptForDiag.Keys) { Set-Item -LiteralPath "env:$k" -Value $keptForDiag[$k]; Write-Host "diagnostics: $k = $($keptForDiag[$k]) (from the shell)" }
