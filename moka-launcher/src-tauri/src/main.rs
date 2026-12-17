@@ -24,6 +24,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             moka_install::moka_inspect_install,
+            moka_install::moka_own_install,
             moka_install::moka_set_game_dir,
             moka_launch::moka_play,
             moka_shaders::moka_prepare_shaders,

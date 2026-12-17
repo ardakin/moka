@@ -57,6 +57,17 @@ pub fn set_game_dir(install: &Path, game: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The folder the launcher exe sits in, when it is an LMB install (the Moka package is one).
+pub fn own_install(exe: &Path) -> Option<PathBuf> {
+    let dir = exe.parent().filter(|d| !d.as_os_str().is_empty())?;
+    dir.join("bin").join("launch.ps1").is_file().then(|| dir.to_path_buf())
+}
+
+#[tauri::command]
+pub fn moka_own_install() -> Option<PathBuf> {
+    own_install(&std::env::current_exe().ok()?)
+}
+
 #[tauri::command]
 pub fn moka_inspect_install(install_dir: PathBuf) -> std::result::Result<Install, String> {
     inspect_install(&install_dir).map_err(|error| format!("{error:#}"))
@@ -121,6 +132,16 @@ mod tests {
         fs::write(game.path().join(GAME_EXE), b"").unwrap();
         set_game_dir(dir.path(), game.path()).unwrap();
         assert_eq!(inspect_install(dir.path()).unwrap().game_dir.as_deref(), Some(game.path()));
+    }
+
+    #[test]
+    fn own_folder_is_the_install_when_it_has_launch_ps1() {
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("moka-launcher.exe");
+        assert_eq!(own_install(&exe), None);
+        lmb(dir.path());
+        assert_eq!(own_install(&exe), Some(dir.path().to_path_buf()));
+        assert_eq!(own_install(Path::new("moka-launcher.exe")), None);
     }
 
     #[test]

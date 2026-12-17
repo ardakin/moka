@@ -82,6 +82,8 @@ const ui = {
   theme: pickTheme(localStorage.getItem('moka.theme')),
   scale: pickScale(localStorage.getItem('moka.scale')),
   installDir: localStorage.getItem('moka.install') ?? '',
+  /** True when the launcher runs from inside the LMB install: no folder to pick then. */
+  ownInstall: false,
   install: null as Install | null,
   installError: '',
   view: null as View | null,
@@ -501,8 +503,8 @@ function playHtml(): string {
   const s = ui.shaders
   const ready = Boolean(install && game && !install.game_error) && !s.running && !playing
   return `<section class="moka-card">
-      <p class="moka-hint">${tx('setupHint')}</p>
-      <div class="moka-field"><span>${tx('installDir')}</span><code>${esc(ui.installDir || '—')}</code><button data-act="pick-install">${tx('pick')}</button></div>
+      ${ui.ownInstall ? '' : `<p class="moka-hint">${tx('setupHint')}</p>`}
+      <div class="moka-field"><span>${tx('installDir')}</span><code>${esc(ui.installDir || '—')}</code>${ui.ownInstall ? '' : `<button data-act="pick-install">${tx('pick')}</button>`}</div>
       ${ui.installError ? `<p class="moka-error">${esc(ui.installError)}</p>` : ''}
       ${install ? `<div class="moka-field"><span>${tx('gameDir')}</span><code>${esc(game || '—')}</code><button data-act="pick-game">${tx('pick')}</button></div>` : ''}
       ${install && !game ? `<p class="moka-hint">${tx('gameHint')}</p>` : ''}
@@ -694,6 +696,13 @@ document.addEventListener('input', event => {
 export async function boot() {
   applyLook(false)
   render()
+  // The Moka package is itself the LMB install: its own folder always wins over a stored pick,
+  // so a new version unpacked next to an old one never drives the old folder.
+  const own = await invoke<string | null>('moka_own_install').catch(() => null)
+  if (own) {
+    ui.installDir = own
+    ui.ownInstall = true
+  }
   await loadInstall()
   render()
 }
