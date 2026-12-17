@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
+  <!-- Moka app icon: the M-eared cat from the launcher's title bar on a dark mocha tile. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b1f1a"/><stop offset="1" stop-color="#140e0c"/>
+    </linearGradient>
+    <mask id="face"><rect x="-10" y="-10" width="84" height="84" fill="#fff"/>
+      <path d="M17 42 Q21.5 37.5 26 42 Q21.5 45 17 42Z"/><path d="M38 42 Q42.5 37.5 47 42 Q42.5 45 38 42Z"/>
+      <path d="M29.8 48 H34.2 L32 50.6Z"/>
+      <path d="M32 50.6 Q30.2 53.4 27.8 52.6 M32 50.6 Q33.8 53.4 36.2 52.6" stroke="#000" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M14 16 L14 27 L22 24Z" opacity=".45"/><path d="M50 16 L50 27 L42 24Z" opacity=".45"/>
+    </mask>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="url(#tile)"/>
+  <g transform="translate(32 33) scale(.78) translate(-32 -32)" fill="#ff5fa2" stroke="#ff5fa2">
+    <path mask="url(#face)" stroke-width="2.5" stroke-linejoin="round" d="M9 5 L32 30 L55 5 L56 36 C56 50 45.5 59 32 59 C18.5 59 8 50 8 36 Z"/>
+    <g stroke-width="2.2" stroke-linecap="round" fill="none">
+      <path d="M7 45 L1.5 44"/><path d="M7.5 49 L2.5 51"/><path d="M57 45 L62.5 44"/><path d="M56.5 49 L61.5 51"/>
+    </g>
+  </g>
+</svg>
