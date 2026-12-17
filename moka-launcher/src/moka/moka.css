@@ -269,3 +269,18 @@ button[data-act]:hover:not(:disabled), .moka-actions button:hover:not(:disabled)
 [dir="rtl"] .moka-field code { text-align: right; }
 /* Paths and keys: a fixed Latin mono font, so a Japanese or Korean UI font never turns \ into a yen or won sign. */
 code, .moka-log { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace; }
+
+/* ---- icons (VODKA style: 16 px, currentColor) ---- */
+.moka-icon { width: 16px; height: 16px; flex: none; }
+.moka-nav button { display: flex; align-items: center; gap: 10px; }
+.moka-nav button .moka-icon { opacity: .75; }
+.moka-nav button:hover .moka-icon, .moka-nav button.active .moka-icon { opacity: 1; }
+.moka-nav button.active .moka-icon { color: var(--accent); }
+.moka-main button:has(> .moka-icon) { display: inline-flex; align-items: center; gap: 7px; }
+.moka-play.moka-play { display: flex; justify-content: center; gap: 10px; }
+.moka-play .moka-icon { width: 18px; height: 18px; }
+.moka-win { display: inline-flex; align-items: center; justify-content: center; }
+.moka-win-close:hover { background: #c42b1c; color: #fff; }
+.moka-search-box { position: relative; display: flex; align-items: center; }
+.moka-search-box .moka-icon { position: absolute; inset-inline-start: 11px; color: var(--fg-subtle); pointer-events: none; }
+.moka-search-box .moka-search { padding-inline-start: 34px; }

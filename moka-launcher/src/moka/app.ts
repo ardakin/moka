@@ -29,6 +29,7 @@ import {
 } from './model'
 import { SCALES, THEMES, pickScale, pickTheme } from './theme'
 import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
+import { NAV_ICONS, icons } from './icons'
 
 const schema = schemaJson as Entry[]
 
@@ -405,16 +406,16 @@ function savesHtml(): string {
     ? ui.backups
         .map(b => `<div class="moka-row"><div class="moka-row-text"><div class="moka-row-label">${esc(b.name)}</div>
           <div class="moka-row-help">${b.files} · ${mb(b.bytes)} MB</div></div>
-          <button data-restore="${esc(b.name)}">${tx('restore')}</button></div>`)
+          <button data-restore="${esc(b.name)}">${icons.upload}${tx('restore')}</button></div>`)
         .join('')
     : `<p class="moka-hint">${tx('noBackups')}</p>`
   return `<section class="moka-card"><h3>${tx('saves')}</h3><p class="moka-hint">${tx('savesHint')}</p>
-    <div class="moka-actions"><button data-act="backup">${tx('backupNow')}</button></div></section>${rows}`
+    <div class="moka-actions"><button data-act="backup">${icons.download}${tx('backupNow')}</button></div></section>${rows}`
 }
 
 function logHtml(): string {
   return `<section class="moka-card"><h3>${tx('logPage')}</h3><p class="moka-hint">${tx('logHint')}</p>
-    <div class="moka-actions"><button data-act="log-refresh">${tx('refresh')}</button></div></section>
+    <div class="moka-actions"><button data-act="log-refresh">${icons.refresh}${tx('refresh')}</button></div></section>
     <pre class="moka-log">${esc(ui.log.join('\n'))}</pre>`
 }
 
@@ -459,9 +460,9 @@ function playHtml(): string {
   const ready = Boolean(install && game && !install.game_error) && !s.running && !playing
   return `<section class="moka-card">
       ${ui.ownInstall ? '' : `<p class="moka-hint">${tx('setupHint')}</p>`}
-      <div class="moka-field"><span>${tx('installDir')}</span><code>${esc(ui.installDir || '—')}</code>${ui.ownInstall ? '' : `<button data-act="pick-install">${tx('pick')}</button>`}</div>
+      <div class="moka-field"><span>${tx('installDir')}</span><code>${esc(ui.installDir || '—')}</code>${ui.ownInstall ? '' : `<button data-act="pick-install">${icons.folder}${tx('pick')}</button>`}</div>
       ${ui.installError ? `<p class="moka-error">${esc(ui.installError)}</p>` : ''}
-      ${install ? `<div class="moka-field"><span>${tx('gameDir')}</span><code>${esc(game || '—')}</code><button data-act="pick-game">${tx('pick')}</button></div>` : ''}
+      ${install ? `<div class="moka-field"><span>${tx('gameDir')}</span><code>${esc(game || '—')}</code><button data-act="pick-game">${icons.folder}${tx('pick')}</button></div>` : ''}
       ${install && !game ? `<p class="moka-hint">${tx('gameHint')}</p>` : ''}
       ${install?.game_error ? `<p class="moka-error">${esc(install.game_error)}</p>` : ''}
     </section>
@@ -469,14 +470,14 @@ function playHtml(): string {
       <h3>${tx('shaders')}</h3>
       <p class="moka-hint">${tx('shadersHint')}</p>
       <div class="moka-actions">
-        <button data-act="shaders-essential" ${s.running ? 'disabled' : ''}>${tx('essential')}</button>
-        <button data-act="shaders-full" ${s.running ? 'disabled' : ''}>${tx('full')}</button>
+        <button data-act="shaders-essential" ${s.running ? 'disabled' : ''}>${icons.shaders}${tx('essential')}</button>
+        <button data-act="shaders-full" ${s.running ? 'disabled' : ''}>${icons.shaders}${tx('full')}</button>
       </div>
       ${s.running || s.text ? `<div class="moka-progress"><div data-shader-bar style="width:${shaderPct()}%"></div></div><p class="moka-hint" data-shader-text>${esc(shaderText())}</p>` : ''}
     </section>` : ''}
     ${checksHtml()}
     ${crashHtml()}
-    <button class="moka-play" data-act="play" ${ready ? '' : 'disabled'}>${tx('play')}</button>`
+    <button class="moka-play" data-act="play" ${ready ? '' : 'disabled'}>${icons.play}${tx('play')}</button>`
 }
 
 function pageHtml(): string {
@@ -524,7 +525,7 @@ function navHtml(): string {
     { id: 'log', name: tx('logPage') },
     { id: 'look', name: tx('look') },
   ]
-    .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${esc(p.name)}</button>`)
+    .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${icons[NAV_ICONS[p.id]]}<span>${esc(p.name)}</span></button>`)
     .join('')
 }
 
@@ -532,9 +533,9 @@ function shell(app: HTMLElement) {
   app.innerHTML = `<div class="moka">
     <header class="moka-titlebar" data-tauri-drag-region>
       <span class="moka-brand" data-tauri-drag-region>${logo('moka-logo-bar', 30)}<span class="moka-wordmark" data-tauri-drag-region>Moka</span></span>
-      <input class="moka-search" data-search spellcheck="false" autocomplete="off">
+      <label class="moka-search-box">${icons.search}<input class="moka-search" data-search spellcheck="false" autocomplete="off"></label>
       <select class="moka-lang" data-lang-pick aria-label="Language"></select>
-      <button class="moka-win" data-win="min">–</button><button class="moka-win" data-win="close">×</button>
+      <button class="moka-win" data-win="min" aria-label="Minimize">${icons.winMin}</button><button class="moka-win moka-win-close" data-win="close" aria-label="Close">${icons.winClose}</button>
     </header>
     <nav class="moka-nav"></nav>
     <main class="moka-main"></main>
