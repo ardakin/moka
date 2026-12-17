@@ -43,7 +43,7 @@ pub fn vram_total_mb(output: Option<&str>) -> Option<u32> {
     output?.lines().next()?.trim().parse().ok().filter(|mb: &u32| *mb > 0)
 }
 
-fn nvidia_smi(query: &str) -> Option<String> {
+pub fn nvidia_smi(query: &str) -> Option<String> {
     let mut command = std::process::Command::new("nvidia-smi");
     command.args([query, "--format=csv,noheader,nounits"]);
     #[cfg(windows)]

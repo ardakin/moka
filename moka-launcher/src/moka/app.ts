@@ -34,6 +34,7 @@ import { SCALES, THEMES, overlayTheme, pickScale, pickTheme } from './theme'
 import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
 import { NAV_ICONS, icons } from './icons'
 import { estimateFit } from './fit'
+import { type Facts, type ModFile, type Runtime, type SystemCheck, gib, modGroups, problemCount } from './system'
 
 const schema = schemaJson as Entry[]
 
@@ -98,7 +99,7 @@ const ui = {
   /** 'auto' follows the OS language; otherwise one of LANGS. */
   langChoice: localStorage.getItem('moka.lang') ?? 'auto',
   lang: pickLang(localStorage.getItem('moka.lang'), navigator.languages),
-  page: 'play' as 'play' | 'settings' | 'saves' | 'log' | 'look',
+  page: 'play' as 'play' | 'settings' | 'pc' | 'mods' | 'saves' | 'log' | 'look',
   /** The settings section shown on the Settings page. */
   section: pickSection(localStorage.getItem('moka.section')),
   /** Only the settings that have a written value. */
@@ -121,6 +122,14 @@ const ui = {
   checks: [] as { id: string; ok: boolean; text: string }[],
   backups: [] as { name: string; files: number; bytes: number }[],
   log: [] as string[],
+  /** The System page: the PC, its recommendations and the runtimes; null until read. */
+  system: null as { facts: Facts; checks: SystemCheck[] } | null,
+  runtimes: [] as Runtime[],
+  systemBusy: false,
+  showPassed: false,
+  mods: { folders: [] as string[], mods: [] as ModFile[] },
+  /** Off: Play starts the game with LARP_NO_MODS=1. */
+  modsOn: localStorage.getItem('moka.modsOn') !== '0',
 }
 
 function pickSection(stored: string | null): PageId {
@@ -163,6 +172,45 @@ async function loadInstall() {
 async function loadChecks() {
   if (!ui.installDir) return
   ui.checks = await invoke<typeof ui.checks>('moka_pc_checks', { installDir: ui.installDir }).catch(() => [])
+}
+
+async function loadSystem() {
+  if (!ui.installDir || ui.systemBusy) return
+  ui.systemBusy = true
+  render()
+  try {
+    const [system, runtimes] = await Promise.all([
+      invoke<typeof ui.system>('moka_system', { installDir: ui.installDir }),
+      invoke<Runtime[]>('moka_runtimes', { installDir: ui.installDir }).catch(error => {
+        ui.notice = errorText(error)
+        return [] as Runtime[]
+      }),
+    ])
+    ui.system = system
+    ui.runtimes = runtimes
+  } catch (error) {
+    ui.notice = errorText(error)
+  } finally {
+    ui.systemBusy = false
+    render()
+  }
+}
+
+async function loadMods() {
+  if (!ui.installDir) return
+  ui.mods = (await call<typeof ui.mods>('moka_mods_list', { installDir: ui.installDir })) ?? ui.mods
+}
+
+async function systemFix(id: string) {
+  const ok = await call<null>('moka_system_fix', { installDir: ui.installDir, id })
+  if (ok === null && !ui.notice) ui.notice = tx('fixDone')
+  await loadSystem()
+}
+
+async function writeNvProfile() {
+  const n = await call<number>('moka_nv_profile_write', { installDir: ui.installDir, heapMb: 1024 })
+  if (n !== null) ui.notice = tx('nvDone', n)
+  await loadSystem()
 }
 
 async function loadBackups() {
@@ -316,7 +364,7 @@ async function play() {
     // The in-game menu and FPS display take the launcher's theme (as VODKA's do).
     const style = getComputedStyle(document.documentElement)
     const theme = overlayTheme(ui.theme, name => style.getPropertyValue(name))
-    const ok = await call<null>('moka_play', { installDir: ui.installDir, theme })
+    const ok = await call<null>('moka_play', { installDir: ui.installDir, theme, noMods: !ui.modsOn })
     if (ok !== null || !ui.notice) ui.notice = tx('started')
   } finally {
     setTimeout(() => {
@@ -446,6 +494,75 @@ function checksHtml(): string {
   return `<section class="moka-card"><h3>${tx('checks')}</h3><ul class="moka-checks">${rows}</ul></section>`
 }
 
+function systemHtml(): string {
+  const sys = ui.system
+  if (!sys) return `<p class="moka-hint">${ui.systemBusy ? '…' : tx('setupHint')}</p>`
+  const f = sys.facts
+  const hw = [
+    [tx('hwGpu'), f.gpu || '—'],
+    [tx('hwVram'), gib(f.vram_mb, ui.lang)],
+    [tx('hwDriver'), f.driver || '—'],
+    [tx('hwCpu'), `${f.cpu || '—'}<br><span class="moka-hint">${tx('hwThreads', f.threads)}</span>`],
+    [tx('hwRam'), gib(f.ram_mb, ui.lang)],
+    [tx('hwOs'), f.os || '—'],
+  ]
+    .map(([k, v]) => `<div><span>${esc(k)}</span><strong>${k === tx('hwCpu') ? v : esc(v)}</strong></div>`)
+    .join('')
+  const failing = sys.checks.filter(c => !c.ok)
+  const passed = sys.checks.filter(c => c.ok)
+  const checkRow = (c: SystemCheck) => `<div class="moka-sys-row">
+      <i class="moka-dot ${c.ok ? 'ok' : 'warn'}"></i>
+      <div class="moka-row-text"><div class="moka-row-label">${esc(tx(`check.${c.id}` as Key))}${c.ok ? '' : `<span class="moka-badge warn">${tx('fixNeeded')}</span>`}</div>
+        <div class="moka-row-help">${esc(tx(`checkHelp.${c.id}` as Key))}${c.value ? ` <bdi class="moka-sys-value">${esc(c.value)}</bdi>` : ''}${c.reboot && !c.ok ? ` ${tx('fixReboot')}` : ''}</div></div>
+      ${c.fix ? `<button data-fix="${esc(c.fix)}">${icons.shield}${c.admin ? tx('fixAdmin') : tx('fix')}</button>` : ''}
+    </div>`
+  const runtimeRow = (r: Runtime) => `<div class="moka-sys-row">
+      <i class="moka-dot ${r.status === 'verified' ? 'ok' : 'warn'}"></i>
+      <div class="moka-row-text"><div class="moka-row-label">${esc(r.title)}${r.version ? ` <bdi class="moka-sys-value">${esc(r.version)}</bdi>` : ''}</div>
+        <div class="moka-row-help">${r.files} · <bdi>${esc(r.folder)}</bdi></div></div>
+      <span class="moka-sys-status ${r.status}">${tx(r.status === 'changed' ? 'changed2' : r.status)}</span>
+      <button class="moka-ghost" data-open-folder="${esc(r.folder)}" title="${esc(tx('openFolder'))}" aria-label="${esc(tx('openFolder'))}">${icons.folder}</button>
+    </div>`
+  const verified = ui.runtimes.filter(r => r.status === 'verified').length
+  return `<div class="moka-page-head"><h2>${tx('pcPage')}</h2>
+      <button data-act="system-recheck"${ui.systemBusy ? ' disabled' : ''}>${icons.refresh}${tx('recheck')}</button></div>
+    <section class="moka-card moka-hw">${hw}</section>
+    <h3 class="moka-group">${tx('pcRecs')}</h3>
+    ${failing.map(checkRow).join('')}
+    <div class="moka-sys-row moka-sys-passed"><span>✓ ${tx('checksPassed', passed.length)}</span>
+      <button class="moka-ghost" data-act="toggle-passed">${ui.showPassed ? tx('hide') : tx('show')}</button></div>
+    ${ui.showPassed ? passed.map(checkRow).join('') : ''}
+    <h3 class="moka-group">${tx('runtimes')} <span class="moka-sys-count">${verified}/${ui.runtimes.length}</span></h3>
+    <p class="moka-hint">${tx('runtimesHint')}</p>
+    ${ui.runtimes.map(runtimeRow).join('')}
+    <h3 class="moka-group">${tx('nvTitle')}</h3>
+    <section class="moka-card"><p class="moka-hint">${tx('nvHint')}</p>
+      <div class="moka-actions"><button data-act="nv-write">${icons.shield}${tx('nvWrite')}</button></div></section>`
+}
+
+function modsHtml(): string {
+  const kb = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} KB`
+  const groups = modGroups(ui.mods.folders, ui.mods.mods)
+    .map(g => `<h3 class="moka-group moka-mods-folder"><bdi>${esc(g.folder)}</bdi>
+        <button class="moka-ghost" data-open-path="${esc(g.folder)}" title="${esc(tx('openFolder'))}" aria-label="${esc(tx('openFolder'))}">${icons.folder}</button></h3>
+      ${g.mods.length
+        ? g.mods
+            .map(m => `<div class="moka-sys-row"><div class="moka-row-text"><div class="moka-row-label">${esc(m.name)}</div>
+              <div class="moka-row-help">${kb(m.bytes)}</div></div>
+              <button class="moka-toggle${m.enabled ? ' on' : ''}" role="switch" aria-checked="${m.enabled}" aria-label="${esc(m.name)}"
+                data-mod="${esc(m.path)}" data-value="${m.enabled ? 'off' : 'on'}"${ui.modsOn ? '' : ' disabled'}><i></i></button></div>`)
+            .join('')
+        : `<p class="moka-hint">${tx('modsNone')}</p>`}`)
+    .join('')
+  return `<div class="moka-page-head"><h2>${tx('modsPage')}</h2>
+      <button data-act="mods-refresh">${icons.refresh}${tx('refresh')}</button></div>
+    <p class="moka-hint">${tx('modsHint')}</p>
+    <div class="moka-sys-row"><div class="moka-row-text"><div class="moka-row-label">${tx('modsAll')}</div>
+      <div class="moka-row-help">${tx('modsAllHint')}</div></div>
+      <button class="moka-toggle${ui.modsOn ? ' on' : ''}" role="switch" aria-checked="${ui.modsOn}" aria-label="${esc(tx('modsAll'))}" data-act="mods-all"><i></i></button></div>
+    ${groups}`
+}
+
 function savesHtml(): string {
   const mb = (bytes: number) => (bytes / 1048576).toFixed(1)
   const rows = ui.backups.length
@@ -533,6 +650,8 @@ function pageHtml(): string {
   }
   if (ui.page === 'play') return playHtml()
   if (ui.page === 'look') return lookHtml()
+  if (ui.page === 'pc') return ui.install ? systemHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
+  if (ui.page === 'mods') return ui.install ? modsHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (ui.page === 'saves') return ui.install ? savesHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (ui.page === 'log') return ui.install ? logHtml() : `<p class="moka-hint">${tx('setupHint')}</p>`
   if (!ui.view) return `<p class="moka-hint">${tx('setupHint')}</p>`
@@ -620,11 +739,16 @@ function navHtml(): string {
   return [
     { id: 'play', name: tx('play') },
     { id: 'settings', name: tx('settings') },
+    { id: 'mods', name: tx('modsPage') },
+    { id: 'pc', name: tx('pcPage') },
     { id: 'saves', name: tx('saves') },
     { id: 'log', name: tx('logPage') },
     { id: 'look', name: tx('look') },
   ]
-    .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${icons[NAV_ICONS[p.id]]}<span>${esc(p.name)}</span></button>`)
+    .map(p => {
+      const n = p.id === 'pc' && ui.system ? problemCount(ui.system.checks, ui.runtimes) : 0
+      return `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${icons[NAV_ICONS[p.id]]}<span>${esc(p.name)}</span>${n ? `<b class="moka-nav-badge">${n}</b>` : ''}</button>`
+    })
     .join('')
 }
 
@@ -687,6 +811,8 @@ document.addEventListener('click', event => {
     render()
     if (page === 'settings' || page === 'play') void Promise.all([loadSession(), loadChecks()]).then(render)
     if (page === 'saves') void loadBackups().then(render)
+    if (page === 'pc' && !ui.system) void loadSystem()
+    if (page === 'mods') void loadMods().then(render)
     if (page === 'log') void loadLog().then(render)
   }
 
@@ -705,6 +831,26 @@ document.addEventListener('click', event => {
     render()
   }
   if (act === 'reset-section') void resetSection()
+  if (act === 'system-recheck') void loadSystem()
+  if (act === 'toggle-passed') {
+    ui.showPassed = !ui.showPassed
+    render()
+  }
+  if (act === 'nv-write') void writeNvProfile()
+  if (target.dataset.fix) void systemFix(target.dataset.fix)
+  if (target.dataset.openFolder) void call('moka_open_folder', { installDir: ui.installDir, folder: target.dataset.openFolder })
+  if (target.dataset.openPath) void call('moka_mods_open', { installDir: ui.installDir, folder: target.dataset.openPath })
+  if (act === 'mods-refresh') void loadMods().then(render)
+  if (act === 'mods-all') {
+    ui.modsOn = !ui.modsOn
+    localStorage.setItem('moka.modsOn', ui.modsOn ? '1' : '0')
+    render()
+  }
+  if (target.dataset.mod) {
+    void call('moka_mods_toggle', { installDir: ui.installDir, path: target.dataset.mod, enabled: target.dataset.value === 'on' })
+      .then(loadMods)
+      .then(render)
+  }
   if (target.dataset.themePick) {
     ui.theme = pickTheme(target.dataset.themePick)
     localStorage.setItem('moka.theme', ui.theme)

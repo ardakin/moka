@@ -2,7 +2,7 @@
 // Icons: 16 px, 1.4 px stroke, single colour (currentColor), inline so they need no requests.
 // play, settings, folder, shaders, palette, search, refresh, download, upload, copy, revert, console,
 // winMin and winClose are taken from VODKA's launcher (skuza-oss/vodka, launcher/src/controls.ts);
-// graphics, performance, vram, controls, system and advanced are drawn here in the same style.
+// graphics, performance, vram, controls, system, advanced, shield and puzzle are drawn here in the same style.
 
 const stroke = (body: string, width = 1.4) =>
   `<svg class="moka-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
@@ -29,6 +29,8 @@ export const icons = {
   refresh: stroke('<path d="M13 8a5 5 0 1 1-1.3-3.4L13 6"/><path d="M13 2.8V6H9.8"/>'),
   download: stroke('<path d="M8 2.5v7.8M5 7.5 8 10.6l3-3.1M3 13h10"/>'),
   upload: stroke('<path d="M8 10.5V2.7M5 5.6 8 2.5l3 3.1M3 13h10"/>'),
+  shield: stroke('<path d="M8 2.2 13 4v3.8c0 3-2.1 5.2-5 6-2.9-.8-5-3-5-6V4l5-1.8Z"/><path d="m5.8 8 1.6 1.6 2.9-3"/>'),
+  puzzle: stroke('<path d="M6.5 2.5h3v1.6a1.2 1.2 0 1 0 2.4 0V2.5h1.6v4h-1.6a1.2 1.2 0 1 0 0 2.4h1.6v4.6h-4v-1.6a1.2 1.2 0 1 0-2.4 0v1.6h-5v-5h1.6a1.2 1.2 0 1 0 0-2.4H2.5v-4h4Z"/>'),
   revert: stroke('<path d="M4 5.5H10a3.5 3.5 0 1 1 0 7H6.5"/><path d="M6.2 3.2 3.8 5.5l2.4 2.3"/>'),
   copy: stroke('<rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7A1.2 1.2 0 0 0 9.3 2.5H3.7a1.2 1.2 0 0 0-1.2 1.2v5.6a1.2 1.2 0 0 0 1.2 1.2h1.8"/>'),
   winMin: stroke('<path d="M3.5 8.5h9"/>'),
@@ -47,6 +49,8 @@ export const NAV_ICONS: Record<string, IconName> = {
   controls: 'controls',
   system: 'system',
   advanced: 'advanced',
+  pc: 'shield',
+  mods: 'puzzle',
   saves: 'folder',
   log: 'console',
   look: 'palette',

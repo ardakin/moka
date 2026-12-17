@@ -136,7 +136,11 @@ pub fn preflight(install: &Path) -> Result<()> {
 }
 
 /// The real machine: tasklist for the running check, powershell for the start.
-pub struct System;
+#[derive(Default)]
+pub struct System {
+    /// LARP_NO_MODS=1: the engine loads no mods this run (the Mods page's switch).
+    pub no_mods: bool,
+}
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -174,6 +178,7 @@ impl Host for System {
         quiet(&mut std::process::Command::new(&plan.program))
             .args(&plan.args)
             .envs(plan.env.iter().map(|(k, v)| (k, v)))
+            .envs(self.no_mods.then_some(("LARP_NO_MODS", "1")))
             .current_dir(&plan.cwd)
             .stdin(std::process::Stdio::null())
             .stdout(log.try_clone()?)
@@ -184,12 +189,13 @@ impl Host for System {
 }
 
 #[tauri::command]
-pub fn moka_play(install_dir: PathBuf, theme: Option<String>) -> std::result::Result<(), String> {
+pub fn moka_play(install_dir: PathBuf, theme: Option<String>, no_mods: Option<bool>) -> std::result::Result<(), String> {
     let run = || -> Result<()> {
         preflight(&install_dir)?;
         let mut store = crate::moka_profiles::load(&install_dir)?;
         let presets = crate::moka_profiles::builtin_presets();
-        play_store(&install_dir, &mut store, &presets, theme.as_deref(), &mut System)?;
+        let mut host = System { no_mods: no_mods.unwrap_or(false) };
+        play_store(&install_dir, &mut store, &presets, theme.as_deref(), &mut host)?;
         crate::moka_profiles::save(&install_dir, &store)
     };
     run().map_err(|error| format!("{error:#}"))

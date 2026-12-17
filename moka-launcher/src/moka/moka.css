@@ -358,3 +358,33 @@ code, .moka-log { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospa
 .moka-fit-legend span::before { content: ""; width: 8px; height: 8px; border-radius: 2px; }
 .moka-fit-legend bdi { color: var(--fg); font-weight: 700; }
 .moka-fit-reason { color: var(--fit); }
+
+/* ---- System and Mods pages (as VODKA's) ---- */
+.moka-nav-badge {
+  margin-inline-start: auto; min-width: 18px; padding: 1px 6px; border-radius: 99px;
+  background: var(--fg); color: var(--bg); font-size: 11px; font-weight: 800; text-align: center;
+}
+.moka-nav button:has(.moka-nav-badge) { display: flex; align-items: center; gap: 10px; }
+.moka-page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.moka-page-head h2 { margin: 0; font-size: 26px; }
+.moka-hw { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px 18px; }
+.moka-hw div { display: grid; gap: 4px; min-width: 0; }
+.moka-hw span { color: var(--fg-muted); font-size: 12px; }
+.moka-hw strong { font-weight: 700; overflow-wrap: anywhere; }
+.moka-sys-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.moka-sys-row .moka-row-text { flex: 1; min-width: 0; }
+.moka-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.moka-dot.warn { background: var(--warn); }
+.moka-badge.warn { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.moka-sys-value { color: var(--fg-subtle); font-family: Consolas, 'Cascadia Mono', monospace; font-size: 12px; }
+.moka-sys-passed { justify-content: space-between; color: var(--fg-muted); }
+.moka-sys-count { color: var(--ok); font-weight: 700; letter-spacing: 0; text-transform: none; }
+.moka-sys-status { font-size: 13px; font-weight: 700; color: var(--ok); }
+.moka-sys-status.changed, .moka-sys-status.missing { color: var(--warn); }
+.moka-main button.moka-ghost { background: none; border-color: transparent; color: var(--fg-muted); }
+.moka-main button.moka-ghost:hover { color: var(--fg); background: var(--surface-hover); }
+.moka-mods-folder { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-transform: none; letter-spacing: 0; }
+.moka-mods-folder bdi { overflow-wrap: anywhere; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 12px; }
+.moka-toggle:disabled { opacity: .45; cursor: not-allowed; }

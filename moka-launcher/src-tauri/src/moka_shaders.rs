@@ -109,7 +109,7 @@ pub fn moka_prepare_shaders(app: tauri::AppHandle, install_dir: PathBuf, tier: T
     use tauri::Emitter;
     let start = || -> Result<std::process::Child> {
         let install = crate::moka_install::inspect_install(&install_dir)?;
-        anyhow::ensure!(!crate::moka_launch::Host::running(&crate::moka_launch::System), "The game is running: close it first");
+        anyhow::ensure!(!crate::moka_launch::Host::running(&crate::moka_launch::System::default()), "The game is running: close it first");
         let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).ok_or_else(|| anyhow::anyhow!("LOCALAPPDATA is not set"))?;
         let exe = pick_exe(&install.bin, variant(&install.bin));
         let plan = shaders_plan(&install_dir, &exe, &shared_cache(&local), tier);

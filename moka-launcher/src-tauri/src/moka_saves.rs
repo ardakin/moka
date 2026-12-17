@@ -148,13 +148,13 @@ pub fn moka_saves_list(install_dir: PathBuf) -> std::result::Result<Vec<Backup>,
 
 #[tauri::command]
 pub fn moka_saves_backup(install_dir: PathBuf) -> std::result::Result<Backup, String> {
-    let running = crate::moka_launch::Host::running(&crate::moka_launch::System);
+    let running = crate::moka_launch::Host::running(&crate::moka_launch::System::default());
     backup(&install_dir, running, &stamp()).map_err(|e| format!("{e:#}"))
 }
 
 #[tauri::command]
 pub fn moka_saves_restore(install_dir: PathBuf, name: String) -> std::result::Result<(), String> {
-    let running = crate::moka_launch::Host::running(&crate::moka_launch::System);
+    let running = crate::moka_launch::Host::running(&crate::moka_launch::System::default());
     restore(&install_dir, &name, &format!("{}-before-restore", stamp()), running).map_err(|e| format!("{e:#}"))
 }
 

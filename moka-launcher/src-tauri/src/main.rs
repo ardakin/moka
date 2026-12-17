@@ -10,6 +10,8 @@ mod moka_launch;
 mod moka_profiles;
 mod moka_saves;
 mod moka_shaders;
+mod moka_system;
+mod moka_mods;
 
 use tauri::Manager;
 
@@ -30,6 +32,14 @@ fn main() {
             moka_shaders::moka_prepare_shaders,
             moka_checks::moka_pc_checks,
             moka_checks::moka_gpu_vram_mb,
+            moka_system::moka_system,
+            moka_system::moka_runtimes,
+            moka_system::moka_system_fix,
+            moka_system::moka_nv_profile_write,
+            moka_system::moka_open_folder,
+            moka_mods::moka_mods_list,
+            moka_mods::moka_mods_toggle,
+            moka_mods::moka_mods_open,
             moka_saves::moka_saves_list,
             moka_saves::moka_saves_backup,
             moka_saves::moka_saves_restore,
