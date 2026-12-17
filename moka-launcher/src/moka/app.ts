@@ -30,7 +30,7 @@ import {
   type Store,
   type Values,
 } from './model'
-import { SCALES, THEMES, pickScale, pickTheme } from './theme'
+import { SCALES, THEMES, overlayTheme, pickScale, pickTheme } from './theme'
 import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
 import { NAV_ICONS, icons } from './icons'
 import { estimateFit } from './fit'
@@ -313,7 +313,10 @@ async function play() {
   playing = true
   render()
   try {
-    const ok = await call<null>('moka_play', { installDir: ui.installDir })
+    // The in-game menu and FPS display take the launcher's theme (as VODKA's do).
+    const style = getComputedStyle(document.documentElement)
+    const theme = overlayTheme(ui.theme, name => style.getPropertyValue(name))
+    const ok = await call<null>('moka_play', { installDir: ui.installDir, theme })
     if (ok !== null || !ui.notice) ui.notice = tx('started')
   } finally {
     setTimeout(() => {

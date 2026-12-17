@@ -35,3 +35,19 @@ export function pickScale(stored: string | null): number {
   const value = Number(stored)
   return SCALES.includes(value) ? value : 1
 }
+
+/** The CSS tokens the game's in-game menu and FPS display take over (LARP_OVERLAY_THEME). */
+const OVERLAY_TOKENS = [
+  'bg', 'bg-elevated', 'surface', 'surface-hover', 'border', 'border-strong',
+  'fg', 'fg-muted', 'fg-subtle', 'accent', 'accent-fg', 'ok', 'warn', 'danger',
+]
+
+/** `id;bg=#rrggbb;...` from the theme's CSS variables; colours that are not #rrggbb are left out. */
+export function overlayTheme(id: string, read: (cssVar: string) => string): string {
+  const parts = [id]
+  for (const token of OVERLAY_TOKENS) {
+    const value = read(`--${token}`).trim().toLowerCase()
+    if (/^#[0-9a-f]{6}$/.test(value)) parts.push(`${token.replace(/-/g, '_')}=${value}`)
+  }
+  return parts.join(';')
+}

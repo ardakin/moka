@@ -11,6 +11,8 @@ pub struct Plan {
     pub program: String,
     pub args: Vec<String>,
     pub cwd: PathBuf,
+    /// Environment for the game; launch.ps1 passes it on to larp.exe.
+    pub env: Vec<(String, String)>,
 }
 
 /// Process names of the LMB engine; a running one owns settings.ini.
@@ -29,7 +31,8 @@ pub fn settings_path(install: &Path) -> PathBuf {
     install.join("data").join("7952987A").join("settings.ini")
 }
 
-pub fn play_plan(install: &Path, values: &Values) -> Plan {
+/// `theme` is the launcher's theme for the in-game menu and FPS display (`LARP_OVERLAY_THEME`).
+pub fn play_plan(install: &Path, values: &Values, theme: Option<&str>) -> Plan {
     let script = install.join("bin").join("launch.ps1");
     let mut args: Vec<String> = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
         .into_iter()
@@ -41,7 +44,13 @@ pub fn play_plan(install: &Path, values: &Values) -> Plan {
     if values.options.get("_console").and_then(Option::as_deref) == Some("s") {
         args.push("-SeriesS".into());
     }
-    Plan { program: "powershell.exe".into(), args, cwd: install.to_path_buf() }
+    let env = theme
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(|t| ("LARP_OVERLAY_THEME".to_owned(), t.to_owned()))
+        .into_iter()
+        .collect();
+    Plan { program: "powershell.exe".into(), args, cwd: install.to_path_buf(), env }
 }
 
 /// Writes the profile; keys starting with `_` are launcher-only (as `_console`).
@@ -77,12 +86,12 @@ fn launcher_keys(map: &Map) -> impl Iterator<Item = (&str, Option<&str>)> {
 }
 
 /// Order matters: the running check first, so a running game never sees its files change.
-pub fn play(install: &Path, values: &Values, host: &mut dyn Host) -> Result<()> {
+pub fn play(install: &Path, values: &Values, theme: Option<&str>, host: &mut dyn Host) -> Result<()> {
     if host.running() {
         bail!("The game is running: close it first, it rewrites settings.ini");
     }
     apply(install, values)?;
-    host.spawn(&play_plan(install, values))
+    host.spawn(&play_plan(install, values, theme))
 }
 
 /// The files as they are now; settings keys outside the schema are left out (Moka cannot write them back).
@@ -106,13 +115,14 @@ pub fn play_store(
     install: &Path,
     store: &mut crate::moka_profiles::Store,
     presets: &crate::moka_profiles::Presets,
+    theme: Option<&str>,
     host: &mut dyn Host,
 ) -> Result<()> {
     if store.applied.is_some() {
         store.absorb(&on_disk(install)?);
     }
     let values = store.active_values(presets);
-    play(install, &values, host)?;
+    play(install, &values, theme, host)?;
     // The baseline is what Moka wrote, not a read racing launch.ps1's own rewrites.
     store.mark_applied(&values);
     Ok(())
@@ -163,6 +173,7 @@ impl Host for System {
         let log = std::fs::File::create(logs.join("moka-launch.log"))?;
         quiet(&mut std::process::Command::new(&plan.program))
             .args(&plan.args)
+            .envs(plan.env.iter().map(|(k, v)| (k, v)))
             .current_dir(&plan.cwd)
             .stdin(std::process::Stdio::null())
             .stdout(log.try_clone()?)
@@ -173,12 +184,12 @@ impl Host for System {
 }
 
 #[tauri::command]
-pub fn moka_play(install_dir: PathBuf) -> std::result::Result<(), String> {
+pub fn moka_play(install_dir: PathBuf, theme: Option<String>) -> std::result::Result<(), String> {
     let run = || -> Result<()> {
         preflight(&install_dir)?;
         let mut store = crate::moka_profiles::load(&install_dir)?;
         let presets = crate::moka_profiles::builtin_presets();
-        play_store(&install_dir, &mut store, &presets, &mut System)?;
+        play_store(&install_dir, &mut store, &presets, theme.as_deref(), &mut System)?;
         crate::moka_profiles::save(&install_dir, &store)
     };
     run().map_err(|error| format!("{error:#}"))
@@ -219,9 +230,18 @@ mod tests {
     }
 
     #[test]
+    fn play_plan_hands_the_launcher_theme_to_the_game() {
+        let install = Path::new(r"C:\Games\LMB");
+        let plan = play_plan(install, &values(), Some("moka;bg=#0f0e13;accent=#ff5fa2"));
+        assert_eq!(plan.env, [("LARP_OVERLAY_THEME".to_owned(), "moka;bg=#0f0e13;accent=#ff5fa2".to_owned())]);
+        assert!(play_plan(install, &values(), None).env.is_empty());
+        assert!(play_plan(install, &values(), Some("  ")).env.is_empty());
+    }
+
+    #[test]
     fn play_plan_runs_launch_ps1() {
         let install = Path::new(r"C:\Games\LMB");
-        let plan = play_plan(install, &values());
+        let plan = play_plan(install, &values(), None);
         assert_eq!(plan.program, "powershell.exe");
         assert_eq!(
             plan.args,
@@ -230,13 +250,13 @@ mod tests {
         assert_eq!(plan.cwd, install);
         let mut x = values();
         x.options.insert("_console".into(), Some("x".into()));
-        assert!(!play_plan(install, &x).args.contains(&"-SeriesS".to_owned()));
+        assert!(!play_plan(install, &x, None).args.contains(&"-SeriesS".to_owned()));
     }
 
     #[test]
     fn quotes_paths_with_spaces() {
         let install = Path::new(r"C:\Oyunlar\Moka Test");
-        let plan = play_plan(install, &values());
+        let plan = play_plan(install, &values(), None);
         assert_eq!(plan.args[4], r"C:\Oyunlar\Moka Test\bin\launch.ps1");
         assert_eq!(plan.args.iter().filter(|a| a.contains("Moka Test")).count(), 1);
     }
@@ -247,7 +267,7 @@ mod tests {
         std::fs::write(options_path(dir.path()), "frame_warp = on\nhdr = off\n").unwrap();
         let events = Rc::new(RefCell::new(Vec::new()));
         let mut host = Fake { running: false, events: events.clone(), install: dir.path().into() };
-        play(dir.path(), &values(), &mut host).unwrap();
+        play(dir.path(), &values(), None, &mut host).unwrap();
         assert_eq!(
             *events.borrow(),
             ["check".to_owned(), "spawn powershell.exe with options \"hdr = off\\nreflex2 = ngx\\n\"".to_owned()]
@@ -262,7 +282,7 @@ mod tests {
         std::fs::write(options_path(dir.path()), "frame_warp = on\n").unwrap();
         let events = Rc::new(RefCell::new(Vec::new()));
         let mut host = Fake { running: true, events: events.clone(), install: dir.path().into() };
-        assert!(play(dir.path(), &values(), &mut host).is_err());
+        assert!(play(dir.path(), &values(), None, &mut host).is_err());
         assert_eq!(*events.borrow(), ["check".to_owned()]);
         assert_eq!(std::fs::read_to_string(options_path(dir.path())).unwrap(), "frame_warp = on\n");
         assert!(!settings_path(dir.path()).exists());
@@ -324,12 +344,12 @@ mod tests {
         let mut store = crate::moka_profiles::Store::first(&lmb_ini::parse(""), &lmb_ini::parse("[picture]\nframe_rate = 30\n"));
         let events = Rc::new(RefCell::new(Vec::new()));
         let mut host = Fake { running: false, events, install: dir.path().into() };
-        play_store(dir.path(), &mut store, &presets, &mut host).unwrap();
+        play_store(dir.path(), &mut store, &presets, None, &mut host).unwrap();
         // F10 in game writes 60 into settings.ini.
         let path = settings_path(dir.path());
         let text = std::fs::read_to_string(&path).unwrap().replace("frame_rate = 30", "frame_rate = 60");
         std::fs::write(&path, text).unwrap();
-        play_store(dir.path(), &mut store, &presets, &mut host).unwrap();
+        play_store(dir.path(), &mut store, &presets, None, &mut host).unwrap();
         assert_eq!(store.custom.settings["frame_rate"].as_deref(), Some("60"));
         assert!(std::fs::read_to_string(&path).unwrap().contains("frame_rate = 60"));
     }

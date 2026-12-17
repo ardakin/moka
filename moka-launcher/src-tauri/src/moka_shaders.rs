@@ -60,6 +60,7 @@ pub fn shaders_plan(install: &Path, exe: &Path, cache: &Path, tier: Tier) -> Pla
             tier.into(),
         ],
         cwd: install.join("bin"),
+        env: Vec::new(),
     }
 }
 

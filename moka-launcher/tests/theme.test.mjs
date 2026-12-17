@@ -65,3 +65,9 @@ test('light_themes_say_so', () => {
     assert.equal(theme.scheme, scheme, theme.id)
   }
 })
+
+test('overlay_theme_names_the_theme_and_its_colours_for_the_game', () => {
+  const { overlayTheme } = t
+  const css = { '--bg': ' #0F0E13', '--accent': '#ff5fa2 ', '--fg-muted': 'rgb(1, 2, 3)', '--accent-fg': '#1a0610' }
+  assert.equal(overlayTheme('moka', name => css[name] ?? ''), 'moka;bg=#0f0e13;accent=#ff5fa2;accent_fg=#1a0610')
+})
