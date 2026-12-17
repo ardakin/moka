@@ -173,6 +173,19 @@ pub fn values(doc: &IniDoc) -> Values {
     out
 }
 
+/// settings.ini keys with their sections, in the template's order.
+pub fn settings_layout() -> Vec<(String, String)> {
+    settings_schema()
+        .into_iter()
+        .filter_map(|e| e.section.map(|section| (e.key, section)))
+        .collect()
+}
+
+/// The settings.ini section the schema gives a key.
+pub fn settings_section(key: &str) -> Option<String> {
+    settings_schema().into_iter().find(|e| e.key == key).and_then(|e| e.section)
+}
+
 pub fn load_settings(path: &Path) -> Result<Values> {
     Ok(values(&read(path)?))
 }

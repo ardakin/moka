@@ -63,6 +63,8 @@ fn moka_defaults(values: &mut Values) {
     values.options.insert("frame_warp".into(), None);
     values.options.insert("mfg_unlocker".into(), Some("off".into()));
     values.settings.insert("overlay_style".into(), Some("quick".into()));
+    // Arda plays as Xbox Series S (8 GB card); passed as -SeriesS, never written to options.ini.
+    values.options.entry("_console".into()).or_insert(Some("s".into()));
 }
 
 fn values_of(doc: &lmb_ini::IniDoc, sectioned: bool) -> Map {
@@ -164,7 +166,7 @@ pub fn parse_preset(id: &str, text: &str) -> Preset {
         }
         let Some((key, value)) = line.split_once('=') else { continue };
         let (key, value) = (key.trim(), value.trim());
-        if key.ends_with(".*") || key.starts_with("launcher._") {
+        if key.ends_with(".*") {
             continue;
         }
         let value = (value != "default").then(|| value.to_owned());
@@ -299,6 +301,7 @@ mod tests {
         assert_eq!(s.custom.options["frame_warp"], None);
         assert_eq!(s.custom.options["mfg_unlocker"].as_deref(), Some("off"));
         assert_eq!(s.custom.settings["overlay_style"].as_deref(), Some("quick"));
+        assert_eq!(s.custom.options["_console"].as_deref(), Some("s"));
         assert_eq!(s.custom.options["aniso_16"].as_deref(), Some("off"));
         assert_eq!(s.custom.settings["upscaler_mode"].as_deref(), Some("quality"));
         assert_eq!(s.active, Active::Custom);
@@ -375,7 +378,7 @@ mod tests {
         assert_eq!(s.title, "Series S");
         assert!(s.note.contains("8 GB"), "{}", s.note);
         assert_eq!(s.values.options["kept_textures"], None);
-        assert!(!s.values.options.contains_key("_console"));
+        assert_eq!(s.values.options["_console"].as_deref(), Some("s"));
         assert_eq!(s.values.settings["frame_generation"].as_deref(), Some("2x"));
     }
 
