@@ -38,9 +38,14 @@ pub fn nvidia_driver_version(output: Option<&str>) -> Check {
     }
 }
 
-fn nvidia_smi() -> Option<String> {
+/// `nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits` output: the first card's MiB.
+pub fn vram_total_mb(output: Option<&str>) -> Option<u32> {
+    output?.lines().next()?.trim().parse().ok().filter(|mb: &u32| *mb > 0)
+}
+
+fn nvidia_smi(query: &str) -> Option<String> {
     let mut command = std::process::Command::new("nvidia-smi");
-    command.args(["--query-gpu=driver_version", "--format=csv,noheader"]);
+    command.args([query, "--format=csv,noheader,nounits"]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -52,7 +57,13 @@ fn nvidia_smi() -> Option<String> {
 
 #[tauri::command]
 pub fn moka_pc_checks(install_dir: std::path::PathBuf) -> Vec<Check> {
-    vec![reflex2_dll_present(&install_dir), nvidia_driver_version(nvidia_smi().as_deref())]
+    vec![reflex2_dll_present(&install_dir), nvidia_driver_version(nvidia_smi("--query-gpu=driver_version").as_deref())]
+}
+
+/// The card's total memory, for the settings page's approximate VRAM bar. None without nvidia-smi.
+#[tauri::command]
+pub fn moka_gpu_vram_mb() -> Option<u32> {
+    vram_total_mb(nvidia_smi("--query-gpu=memory.total").as_deref())
 }
 
 #[cfg(test)]
@@ -77,5 +88,14 @@ mod tests {
         assert!(found.text.contains("591.44"));
         assert!(!nvidia_driver_version(None).ok);
         assert!(!nvidia_driver_version(Some("")).ok);
+    }
+
+    #[test]
+    fn vram_total_read_from_nvidia_smi() {
+        assert_eq!(vram_total_mb(Some("8151\r\n")), Some(8151));
+        assert_eq!(vram_total_mb(Some("8151\n24564\n")), Some(8151));
+        assert_eq!(vram_total_mb(Some("[N/A]")), None);
+        assert_eq!(vram_total_mb(Some("")), None);
+        assert_eq!(vram_total_mb(None), None);
     }
 }

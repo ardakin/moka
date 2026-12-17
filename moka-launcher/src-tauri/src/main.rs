@@ -29,6 +29,7 @@ fn main() {
             moka_launch::moka_play,
             moka_shaders::moka_prepare_shaders,
             moka_checks::moka_pc_checks,
+            moka_checks::moka_gpu_vram_mb,
             moka_saves::moka_saves_list,
             moka_saves::moka_saves_backup,
             moka_saves::moka_saves_restore,
