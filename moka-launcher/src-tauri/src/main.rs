@@ -9,6 +9,7 @@ mod first_run;
 mod hardware;
 mod instance;
 mod lmb_ini;
+mod moka_profiles;
 mod mods;
 mod pcsetup;
 mod platform;
@@ -726,6 +727,13 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             bootstrap,
+            moka_profiles::profiles_get,
+            moka_profiles::profiles_try,
+            moka_profiles::profiles_back,
+            moka_profiles::profiles_copy,
+            moka_profiles::profiles_edit,
+            moka_profiles::profiles_save_as,
+            moka_profiles::profiles_select_saved,
             platform::check_setup,
             platform::install_compiler_ipc,
             platform::import_launcher_settings,
