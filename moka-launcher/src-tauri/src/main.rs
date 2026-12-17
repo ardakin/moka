@@ -10,6 +10,7 @@ mod hardware;
 mod instance;
 mod lmb_ini;
 mod moka_profiles;
+mod moka_shaders;
 mod moka_install;
 mod moka_launch;
 mod mods;
@@ -732,6 +733,7 @@ fn main() {
             moka_install::moka_inspect_install,
             moka_install::moka_set_game_dir,
             moka_launch::moka_play,
+            moka_shaders::moka_prepare_shaders,
             moka_profiles::profiles_get,
             moka_profiles::profiles_try,
             moka_profiles::profiles_back,
