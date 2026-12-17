@@ -1,7 +1,9 @@
 // Moka: what the settings pages show, worked out from settings-schema.json.
 // No DOM here, so the tests can load it on its own.
 
-export type Lang = 'tr' | 'en'
+import { orList, t, type Key, type Lang } from './i18n'
+
+export type { Lang }
 export type PageId = 'graphics' | 'performance' | 'vram' | 'controls' | 'system' | 'advanced'
 
 export interface Entry {
@@ -28,57 +30,30 @@ export type Control =
   | { kind: 'number'; min: number; max: number; step?: number; decimals?: number; words?: string[] }
   | { kind: 'text' }
 
-export const PAGES: { id: PageId; tr: string; en: string }[] = [
-  { id: 'graphics', tr: 'Grafik', en: 'Graphics' },
-  { id: 'performance', tr: 'Performans', en: 'Performance' },
-  { id: 'vram', tr: 'VRAM', en: 'VRAM' },
-  { id: 'controls', tr: 'Kontroller', en: 'Controls' },
-  { id: 'system', tr: 'Sistem', en: 'System' },
-  { id: 'advanced', tr: 'Gelişmiş', en: 'Advanced' },
+export const PAGES: { id: PageId }[] = [
+  { id: 'graphics' },
+  { id: 'performance' },
+  { id: 'vram' },
+  { id: 'controls' },
+  { id: 'system' },
+  { id: 'advanced' },
 ]
 
-const GROUPS: Record<string, { tr: string; en: string }> = {
-  picture: { tr: 'Görüntü', en: 'Picture' },
-  nvidia: { tr: 'NVIDIA', en: 'NVIDIA' },
-  hdr: { tr: 'HDR', en: 'HDR' },
-  main: { tr: 'Ayarlar', en: 'Settings' },
-  options: { tr: 'Motor seçenekleri (options.ini)', en: 'Engine options (options.ini)' },
-  'settings:picture': { tr: 'Oyun ayarları', en: 'Game settings' },
-  'settings:untested': { tr: 'Denenmemiş oyun ayarları', en: 'Untested game settings' },
-  'settings:layer': { tr: 'Katman', en: 'Layer' },
+export function pageName(page: PageId, lang: Lang): string {
+  return t(lang, `page.${page}` as Key)
 }
+
+const GROUP_IDS = new Set(['picture', 'nvidia', 'hdr', 'main', 'options', 'settings:picture', 'settings:untested', 'settings:layer'])
 
 const NVIDIA_KEYS = new Set(['reflex2', 'frame_warp', 'mfg_unlocker', 'dlss_preset', 'streamline'])
 
-const LABELS: Record<string, { tr: string; en: string }> = {
-  reflex2: { tr: 'Reflex 2 kare kaydırma (Frame Warp)', en: 'Reflex 2 Frame Warp' },
-  frame_warp: { tr: 'Frame Warp (eski anahtar)', en: 'Frame Warp (old key)' },
-  mfg_unlocker: { tr: 'MFG unlocker', en: 'MFG unlocker' },
-  nv_smooth_motion: { tr: 'Smooth Motion', en: 'Smooth Motion' },
-  nv_low_latency: { tr: 'Düşük gecikme (sürücü)', en: 'Low latency (driver)' },
-  nv_power: { tr: 'Güç modu (sürücü)', en: 'Power mode (driver)' },
-  nv_vsync: { tr: 'V-Sync (sürücü)', en: 'V-Sync (driver)' },
-  nv_shader_cache: { tr: 'Shader önbelleği (sürücü)', en: 'Shader cache (driver)' },
-  dlss_preset: { tr: 'DLSS preset', en: 'DLSS preset' },
-  upscaler: { tr: 'Ölçekleyici', en: 'Upscaler' },
-  upscaler_mode: { tr: 'Ölçekleme modu', en: 'Upscaler mode' },
-  upscaler_sharpening: { tr: 'Keskinlik', en: 'Sharpening' },
-  frame_generation: { tr: 'Kare üretimi', en: 'Frame generation' },
-  frame_generator: { tr: 'Kare üretici', en: 'Frame generator' },
-  texture_detail: { tr: 'Doku kalitesi', en: 'Texture detail' },
-  aniso_16: { tr: '16x anizotropik filtre', en: '16x anisotropic filtering' },
-  overlay_style: { tr: 'F10 menü stili', en: 'F10 menu style' },
-  frame_rate: { tr: 'FPS sınırı', en: 'Frame-rate cap' },
-  reflex: { tr: 'NVIDIA Reflex', en: 'NVIDIA Reflex' },
-  card_budget: { tr: 'VRAM bütçesi (MB)', en: 'VRAM budget (MB)' },
-  stream_budget: { tr: 'Akış bütçesi (MB)', en: 'Streaming budget (MB)' },
-  low_memory: { tr: 'Bellek modu', en: 'Memory mode' },
-  vram_limit: { tr: 'VRAM sınırı', en: 'VRAM limit' },
-  resolution: { tr: 'Çözünürlük', en: 'Resolution' },
-  weather_fix: { tr: 'Hava düzeltmesi', en: 'Weather fix' },
-  hair_tile_shadows: { tr: 'Saç gölgeleri', en: 'Hair shadows' },
-}
-
+/** Settings with a name of their own in every catalog (label.<key>). */
+const LABELLED = new Set([
+  'reflex2', 'frame_warp', 'mfg_unlocker', 'nv_smooth_motion', 'nv_low_latency', 'nv_power', 'nv_vsync',
+  'nv_shader_cache', 'dlss_preset', 'upscaler', 'upscaler_mode', 'upscaler_sharpening', 'frame_generation',
+  'frame_generator', 'texture_detail', 'aniso_16', 'overlay_style', 'frame_rate', 'reflex', 'card_budget',
+  'stream_budget', 'low_memory', 'vram_limit', 'resolution', 'weather_fix', 'hair_tile_shadows',
+])
 const lower = (text: string) => text.toLowerCase().replaceAll('ı', 'i').replaceAll('i̇', 'i')
 
 /** "Frame-rate cap. Frames a second ..." splits into a title and the rest. */
@@ -94,14 +69,18 @@ function pretty(key: string) {
 }
 
 export function labelFor(e: Entry, lang: Lang): string {
-  const own = LABELS[e.key]
-  if (own) return own[lang]
+  if (LABELLED.has(e.key)) return t(lang, `label.${e.key}` as Key)
   return e.file === 'settings' && e.help.en ? splitHelp(e.help.en)[0] : pretty(e.key)
 }
 
+// "off, on or default": a plain list of values, which every language can say in its own words.
+const PLAIN_LIST = /^[\w.+-]+(?:, [\w.+-]+)* or [\w.+-]+$/
+
 export function helpFor(e: Entry, lang: Lang): string {
   if (lang === 'tr' && e.help.tr) return e.help.tr
-  return e.file === 'settings' ? splitHelp(e.help.en)[1] : e.help.en
+  if (e.file === 'settings') return splitHelp(e.help.en)[1]
+  if (lang !== 'en' && PLAIN_LIST.test(e.help.en)) return orList(lang, e.help.en.split(/, | or /))
+  return e.help.en
 }
 
 export function badges(e: Entry): string[] {
@@ -124,14 +103,19 @@ export function rowsFor(schema: Entry[], page: PageId, lang: Lang = 'tr'): Group
     if (!groups.has(group)) groups.set(group, [])
     groups.get(group)!.push(e)
   }
-  return [...groups].map(([id, entries]) => ({ id, title: (GROUPS[id] ?? GROUPS.main)[lang], entries }))
+  return [...groups].map(([id, entries]) => ({
+    id,
+    title: t(lang, `group.${GROUP_IDS.has(id) ? id : 'main'}` as Key),
+    entries,
+  }))
 }
 
 export function search(schema: Entry[], query: string, lang: Lang): Entry[] {
   const words = lower(query).split(/\s+/).filter(Boolean)
   if (!words.length) return []
   return schema.filter(e => {
-    const text = lower([e.key, pretty(e.key), labelFor(e, 'tr'), labelFor(e, 'en'), e.help.en, e.help.tr ?? ''].join(' '))
+    const labels = [labelFor(e, 'tr'), labelFor(e, 'en'), labelFor(e, lang)]
+    const text = lower([e.key, pretty(e.key), ...labels, e.help.en, e.help.tr ?? ''].join(' '))
     return words.every(w => text.includes(w))
   }).sort((a, b) => labelFor(a, lang).localeCompare(labelFor(b, lang)))
 }
@@ -207,11 +191,7 @@ export function banner(store: Store, presets: Preset[], lang: Lang): { text: str
   if (store.active.kind !== 'preset') return null
   const name = store.active.name
   const title = presets.find(p => p.id === name)?.title ?? name
-  const text =
-    lang === 'tr'
-      ? `"${title}" hazır ayarını deniyorsun. Custom ayarların değişmedi.`
-      : `You are trying the "${title}" preset. Your Custom settings are unchanged.`
-  return { text, actions: ['back', 'copy', 'saveAs'] }
+  return { text: t(lang, 'presetTrying', title), actions: ['back', 'copy', 'saveAs'] }
 }
 
 export function profileChoices(store: Store, presets: Preset[], lang: Lang) {
@@ -221,7 +201,7 @@ export function profileChoices(store: Store, presets: Preset[], lang: Lang) {
     choices.push({ value: `saved:${name}`, label: name, selected: active.kind === 'saved' && active.name === name })
   }
   for (const p of presets) {
-    const label = `${lang === 'tr' ? 'Hazır' : 'Preset'}: ${p.title}`
+    const label = `${t(lang, 'presetPrefix')}: ${p.title}`
     choices.push({ value: `preset:${p.id}`, label, selected: active.kind === 'preset' && active.name === p.id })
   }
   return choices
@@ -243,24 +223,10 @@ export interface Session {
 }
 
 export function vramSummary(s: Session | null, lang: Lang): { tone: 'ok' | 'warn' | 'none'; text: string; detail: string } {
-  if (!s || s.vram_max_mb === null || s.budget_mb === null) {
-    const text = lang === 'tr' ? 'Henüz oturum kaydı yok: bir kez oyna.' : 'No session log yet: play once.'
-    return { tone: 'none', text, detail: '' }
-  }
+  if (!s || s.vram_max_mb === null || s.budget_mb === null) return { tone: 'none', text: t(lang, 'noSession'), detail: '' }
   const pct = Math.round((s.vram_max_mb / s.budget_mb) * 100)
   const used = `${s.vram_max_mb} MB / ${s.budget_mb} MB`
-  const text = s.fits
-    ? lang === 'tr'
-      ? `Son oturum sığdı: en çok ${used} (%${pct}).`
-      : `Last session fit: at most ${used} (${pct}%).`
-    : lang === 'tr'
-      ? `Son oturum bütçeyi aştı: en çok ${used} (%${pct}). Uzak dokular bulanıklaşabilir.`
-      : `Last session went over budget: at most ${used} (${pct}%). Far textures may blur.`
-  const fps =
-    s.fps_avg === null
-      ? ''
-      : lang === 'tr'
-        ? `Ortalama ${s.fps_avg.toFixed(1)} FPS, en düşük %10: ${s.fps_low?.toFixed(1) ?? '—'} FPS.`
-        : `Average ${s.fps_avg.toFixed(1)} FPS, lowest 10%: ${s.fps_low?.toFixed(1) ?? '—'} FPS.`
+  const text = t(lang, s.fits ? 'sessionFit' : 'sessionOver', used, pct)
+  const fps = s.fps_avg === null ? '' : t(lang, 'sessionFps', s.fps_avg.toFixed(1), s.fps_low?.toFixed(1) ?? '—')
   return { tone: s.fits ? 'ok' : 'warn', text, detail: fps }
 }

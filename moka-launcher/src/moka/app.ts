@@ -17,6 +17,7 @@ import {
   search,
   valid,
   normalize,
+  pageName,
   vramSummary,
   type Entry,
   type Session,
@@ -27,6 +28,7 @@ import {
   type Values,
 } from './model'
 import { SCALES, THEMES, pickScale, pickTheme } from './theme'
+import { LANGS, dirOf, pickLang, t, type Key } from './i18n'
 
 const schema = schemaJson as Entry[]
 
@@ -46,6 +48,15 @@ function logo(id: string, size: number): string {
     </g></svg>`
 }
 
+function setLang(choice: string) {
+  ui.langChoice = choice
+  ui.lang = pickLang(choice, navigator.languages)
+  localStorage.setItem('moka.lang', choice)
+  document.documentElement.lang = ui.lang
+  document.documentElement.dir = dirOf(ui.lang)
+  render()
+}
+
 // Theme and scale apply to the whole document at once: no redraw, only the css tokens change.
 function applyLook(fade: boolean) {
   const root = document.documentElement
@@ -54,6 +65,8 @@ function applyLook(fade: boolean) {
     window.setTimeout(() => root.classList.remove('moka-fade'), 260)
   }
   root.dataset.theme = ui.theme
+  root.lang = ui.lang
+  root.dir = dirOf(ui.lang)
   root.style.zoom = String(ui.scale)
 }
 
@@ -77,7 +90,9 @@ type ShaderEvent =
   | { kind: 'finished'; ok: boolean; message: string }
 
 const ui = {
-  lang: (localStorage.getItem('moka.lang') as Lang | null) ?? (navigator.language.startsWith('tr') ? 'tr' : 'en'),
+  /** 'auto' follows the OS language; otherwise one of LANGS. */
+  langChoice: localStorage.getItem('moka.lang') ?? 'auto',
+  lang: pickLang(localStorage.getItem('moka.lang'), navigator.languages),
   page: 'play' as 'play' | 'saves' | 'log' | 'look' | PageId,
   theme: pickTheme(localStorage.getItem('moka.theme')),
   scale: pickScale(localStorage.getItem('moka.scale')),
@@ -97,74 +112,7 @@ const ui = {
   log: [] as string[],
 }
 
-const T = {
-  play: { tr: 'Oyna', en: 'Play' },
-  installDir: { tr: 'LMB klasörü', en: 'LMB folder' },
-  gameDir: { tr: 'Oyun klasörü', en: 'Game folder' },
-  pick: { tr: 'Seç…', en: 'Browse…' },
-  setupHint: {
-    tr: 'Moka, LMB motorunu çalıştırır. İçinde bin\\launch.ps1 olan LMB klasörünü seç.',
-    en: 'Moka drives the LMB engine. Pick the LMB folder that has bin\\launch.ps1.',
-  },
-  gameHint: { tr: 'game_scarlett_master.exe olan klasörü seç.', en: 'Pick the folder with game_scarlett_master.exe.' },
-  shaders: { tr: 'Shader hazırlığı', en: 'Shader preparation' },
-  essential: { tr: 'Hızlı hazırla', en: 'Prepare (quick)' },
-  full: { tr: 'Tümünü hazırla', en: 'Prepare (all)' },
-  shadersHint: {
-    tr: 'Oyuna girmeden önce shaderları derler; ilk dakikalardaki takılmaları azaltır.',
-    en: 'Compiles shaders before you play, so the first minutes stutter less.',
-  },
-  search: { tr: 'Ayar ara…', en: 'Search settings…' },
-  live: { tr: 'oyun içinde değişir', en: 'changes in game' },
-  restart: { tr: 'yeniden başlatınca', en: 'on next start' },
-  notWritten: { tr: 'varsayılan (yazılmaz)', en: 'default (not written)' },
-  back: { tr: "Custom'a dön", en: 'Back to Custom' },
-  copy: { tr: "Custom'a kopyala…", en: 'Copy to Custom…' },
-  saveAs: { tr: 'Farklı kaydet…', en: 'Save as…' },
-  copyConfirm: {
-    tr: 'Bu hazır ayar Custom profilinin yerine geçecek. Custom ayarların silinir. Devam edilsin mi?',
-    en: 'This preset will replace your Custom profile. Your Custom settings are lost. Continue?',
-  },
-  chooseTitle: {
-    tr: 'Bir hazır ayarı deniyorsun; hazır ayarlar değiştirilmez. Değişikliği nereye kaydedelim?',
-    en: 'You are trying a preset; presets are never changed. Where should the change go?',
-  },
-  newProfile: { tr: 'Yeni profil adı', en: 'New profile name' },
-  saveAsNew: { tr: 'Yeni profil olarak kaydet', en: 'Save as a new profile' },
-  copyThenEdit: { tr: "Custom'a kopyala ve değiştir", en: 'Copy to Custom, then change' },
-  cancel: { tr: 'Vazgeç', en: 'Cancel' },
-  running: { tr: 'Oyun açık: önce kapat.', en: 'The game is running: close it first.' },
-  started: { tr: 'Oyun başlatıldı. Kayıt: logs\\moka-launch.log', en: 'Game started. Log: logs\\moka-launch.log' },
-  results: { tr: 'Arama sonuçları', en: 'Search results' },
-  none: { tr: 'Sonuç yok.', en: 'No results.' },
-  profile: { tr: 'Profil', en: 'Profile' },
-  lastSession: { tr: 'Son oturum', en: 'Last session' },
-  crashed: { tr: 'Son oturumdaki son hata', en: 'Last error in the last session' },
-  saves: { tr: 'Kayıtlar', en: 'Saves' },
-  logPage: { tr: 'Log', en: 'Log' },
-  checks: { tr: 'PC kontrolleri', en: 'PC checks' },
-  backupNow: { tr: 'Şimdi yedekle', en: 'Back up now' },
-  restore: { tr: 'Geri yükle', en: 'Restore' },
-  noBackups: { tr: 'Henüz yedek yok.', en: 'No backups yet.' },
-  savesHint: {
-    tr: 'Kayıtlar LMB klasöründe data\\7952987A\\saves içinde. Yedekler save-backups klasörüne gider. Geri yüklemeden önce mevcut kayıtlar da yedeklenir.',
-    en: 'Saves live in data\\7952987A\\saves in the LMB folder. Backups go to save-backups. A restore first backs up the current saves.',
-  },
-  restoreConfirm: {
-    tr: 'Kayıtlar bu yedekle değiştirilecek (mevcut kayıtlar önce yedeklenir). Oyun kapalı olmalı. Devam edilsin mi?',
-    en: 'Your saves will be replaced by this backup (the current saves are backed up first). The game must be closed. Continue?',
-  },
-  refresh: { tr: 'Yenile', en: 'Refresh' },
-  logHint: { tr: 'logs\\play.log.err, son 400 satır', en: 'logs\\play.log.err, last 400 lines' },
-  look: { tr: 'Görünüm', en: 'Appearance' },
-  theme: { tr: 'Tema', en: 'Theme' },
-  themeHint: { tr: 'Tıkladığın an uygulanır.', en: 'Applies as soon as you click.' },
-  scale: { tr: 'Arayüz boyutu', en: 'Interface size' },
-  scaleHint: { tr: 'Yazıları ve düğmeleri büyütür ya da küçültür.', en: 'Makes text and buttons larger or smaller.' },
-  dark: { tr: 'koyu', en: 'dark' },
-  light: { tr: 'açık', en: 'light' },
-}
-const tx = (key: keyof typeof T) => T[key][ui.lang]
+const tx = (key: Key, ...args: (string | number)[]) => t(ui.lang, key, ...args)
 
 const esc = (text: string) =>
   text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -470,15 +418,20 @@ function logHtml(): string {
     <pre class="moka-log">${esc(ui.log.join('\n'))}</pre>`
 }
 
+function langOptions(): string {
+  const auto = `<option value="auto"${ui.langChoice === 'auto' ? ' selected' : ''}>${tx('systemLanguage')}</option>`
+  return auto + LANGS.map(l => `<option value="${l.id}"${ui.langChoice === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')
+}
+
 function lookHtml(): string {
-  const cards = THEMES.map(t => {
-    const [bg, surface, accent] = t.swatch
-    return `<button class="moka-theme${t.id === ui.theme ? ' active' : ''}" data-theme-pick="${t.id}">
+  const cards = THEMES.map(th => {
+    const [bg, surface, accent] = th.swatch
+    return `<button class="moka-theme${th.id === ui.theme ? ' active' : ''}" data-theme-pick="${th.id}">
       <span class="moka-theme-preview" style="background:${bg}">
         <span style="background:${surface}"></span><span style="background:${surface}"></span>
         <span style="background:${accent}"></span>
       </span>
-      <span class="moka-theme-name">${esc(t[ui.lang])}<small>${tx(t.scheme)}</small></span>
+      <span class="moka-theme-name">${esc(ui.lang === 'tr' ? th.tr : th.en)}<small>${tx(th.scheme)}</small></span>
     </button>`
   }).join('')
   const scales = SCALES.map(
@@ -486,6 +439,8 @@ function lookHtml(): string {
   ).join('')
   return `<section class="moka-hero">${logo('moka-logo-hero', 72)}<div><div class="moka-hero-name">Moka</div>
       <div class="moka-hint">LMB + VODKA · v0.1</div></div></section>
+    <section class="moka-card"><h3>${tx('language')}</h3><p class="moka-hint">${tx('languageHint')}</p>
+      <select class="moka-lang-pick" data-lang-pick>${langOptions()}</select></section>
     <section class="moka-card"><h3>${tx('theme')}</h3><p class="moka-hint">${tx('themeHint')}</p>
       <div class="moka-themes">${cards}</div></section>
     <section class="moka-card"><h3>${tx('scale')}</h3><p class="moka-hint">${tx('scaleHint')}</p>
@@ -563,13 +518,13 @@ function render() {
 
 function navHtml(): string {
   return [
-    { id: 'play', tr: T.play.tr, en: T.play.en },
-    ...PAGES,
-    { id: 'saves', tr: T.saves.tr, en: T.saves.en },
-    { id: 'log', tr: T.logPage.tr, en: T.logPage.en },
-    { id: 'look', tr: T.look.tr, en: T.look.en },
+    { id: 'play', name: tx('play') },
+    ...PAGES.map(p => ({ id: p.id, name: pageName(p.id, ui.lang) })),
+    { id: 'saves', name: tx('saves') },
+    { id: 'log', name: tx('logPage') },
+    { id: 'look', name: tx('look') },
   ]
-    .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${p[ui.lang]}</button>`)
+    .map(p => `<button class="${ui.page === p.id && !ui.query ? 'active' : ''}" data-page="${p.id}">${esc(p.name)}</button>`)
     .join('')
 }
 
@@ -578,7 +533,7 @@ function shell(app: HTMLElement) {
     <header class="moka-titlebar" data-tauri-drag-region>
       <span class="moka-brand" data-tauri-drag-region>${logo('moka-logo-bar', 30)}<span class="moka-wordmark" data-tauri-drag-region>Moka</span></span>
       <input class="moka-search" data-search spellcheck="false" autocomplete="off">
-      <button class="moka-lang" data-lang></button>
+      <select class="moka-lang" data-lang-pick aria-label="Language"></select>
       <button class="moka-win" data-win="min">–</button><button class="moka-win" data-win="close">×</button>
     </header>
     <nav class="moka-nav"></nav>
@@ -594,7 +549,12 @@ function draw() {
   const search = app.querySelector<HTMLInputElement>('[data-search]')!
   search.placeholder = tx('search')
   if (search.value !== ui.query) search.value = ui.query
-  app.querySelector('[data-lang]')!.textContent = ui.lang === 'tr' ? 'EN' : 'TR'
+  // The header picker is only rebuilt when the language changes, so an open dropdown survives redraws.
+  const langPick = app.querySelector<HTMLSelectElement>('.moka-lang')!
+  if (langPick.dataset.drawn !== `${ui.langChoice}:${ui.lang}`) {
+    langPick.innerHTML = langOptions()
+    langPick.dataset.drawn = `${ui.langChoice}:${ui.lang}`
+  }
   app.querySelector('.moka-nav')!.innerHTML = navHtml()
   const main = app.querySelector<HTMLElement>('.moka-main')!
   const scroll = main.scrollTop
@@ -630,11 +590,7 @@ document.addEventListener('click', event => {
     if (page === 'saves') void loadBackups().then(render)
     if (page === 'log') void loadLog().then(render)
   }
-  if (target.hasAttribute('data-lang')) {
-    ui.lang = ui.lang === 'tr' ? 'en' : 'tr'
-    localStorage.setItem('moka.lang', ui.lang)
-    render()
-  }
+
   if (target.dataset.themePick) {
     ui.theme = pickTheme(target.dataset.themePick)
     localStorage.setItem('moka.theme', ui.theme)
@@ -663,6 +619,7 @@ document.addEventListener('click', event => {
 document.addEventListener('change', event => {
   const el = event.target as HTMLInputElement | HTMLSelectElement
   if (el.matches('[data-profile]')) return void selectProfile(el.value)
+  if (el.matches('[data-lang-pick]')) return void setLang(el.value)
   const id = el.dataset.edit
   if (!id) return
   const [file, key] = id.split(':')

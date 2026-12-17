@@ -30,7 +30,7 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
 }
-.moka-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; color: var(--accent); }
+.moka-brand { display: flex; align-items: center; gap: 10px; margin-inline-end: auto; color: var(--accent); }
 .moka-logo { flex: none; overflow: visible; }
 .moka-wordmark { font-size: 25px; font-weight: 900; font-stretch: 125%; letter-spacing: -.01em; color: var(--fg); }
 .moka-search {
@@ -40,7 +40,7 @@ button, input, select { font: inherit; color: inherit; }
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.moka-lang, .moka-win {
+.moka-win {
   height: 56px;
   min-width: 48px;
   background: none;
@@ -48,7 +48,7 @@ button, input, select { font: inherit; color: inherit; }
   color: var(--fg-muted);
   cursor: pointer;
 }
-.moka-lang:hover, .moka-win:hover { background: var(--surface-hover); color: var(--fg); }
+.moka-win:hover { background: var(--surface-hover); color: var(--fg); }
 
 .moka-nav {
   grid-area: nav;
@@ -60,7 +60,7 @@ button, input, select { font: inherit; color: inherit; }
   border-right: 1px solid var(--border);
 }
 .moka-nav button {
-  text-align: left;
+  text-align: start;
   padding: 9px 12px;
   background: none;
   border: 0;
@@ -132,7 +132,7 @@ button:disabled { opacity: .45; cursor: default; }
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
 }
-.moka-banner span { margin-right: auto; }
+.moka-banner span { margin-inline-end: auto; }
 
 .moka-row {
   display: flex;
@@ -205,7 +205,7 @@ button:disabled { opacity: .45; cursor: default; }
   border: 1px solid var(--border);
   border-radius: 12px;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition: transform .12s ease, border-color .12s ease;
 }
 .moka-theme:hover { transform: translateY(-2px); border-color: var(--border-strong); }
@@ -235,3 +235,22 @@ button[data-act]:hover:not(:disabled), .moka-actions button:hover:not(:disabled)
 .moka-play { transition: filter .12s ease, transform .12s ease; }
 .moka-play:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
 .moka-search:focus, select:focus-visible, input:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
+
+/* ---- languages ---- */
+.moka-lang, .moka-lang-pick {
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.moka-lang { max-width: 150px; margin-inline: 6px 2px; }
+.moka-lang:hover { color: var(--fg); border-color: var(--border-strong); }
+.moka-lang-pick { min-width: 240px; margin-top: 10px; color: var(--fg); }
+[dir="rtl"] .moka-nav button.active { box-shadow: inset -3px 0 0 var(--accent); }
+[dir="rtl"] .moka-nav { border-right: 0; border-left: 1px solid var(--border); }
+[dir="rtl"] .moka-row-key, [dir="rtl"] .moka-field code, [dir="rtl"] .moka-log { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] .moka-field code { text-align: right; }
+/* Paths and keys: a fixed Latin mono font, so a Japanese or Korean UI font never turns \ into a yen or won sign. */
+code, .moka-log { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace; }
