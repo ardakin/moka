@@ -11,7 +11,7 @@ export interface Theme {
 }
 
 export const THEMES: Theme[] = [
-  { id: 'moka', tr: 'Moka', en: 'Moka', scheme: 'dark', swatch: ['#120d0b', '#241a16', '#ff5fa2'] },
+  { id: 'moka', tr: 'Moka', en: 'Moka', scheme: 'dark', swatch: ['#0f0e13', '#1d1b24', '#ff5fa2'] },
   { id: 'vice', tr: 'Vice', en: 'Vice', scheme: 'dark', swatch: ['#120a1c', '#221532', '#3ee8f5'] },
   { id: 'gece', tr: 'Gece', en: 'Midnight', scheme: 'dark', swatch: ['#0b0f1a', '#172036', '#8ea8ff'] },
   { id: 'matcha', tr: 'Matcha', en: 'Matcha', scheme: 'dark', swatch: ['#0c120e', '#18241c', '#9be39f'] },

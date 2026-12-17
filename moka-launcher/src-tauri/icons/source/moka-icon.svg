@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 64 64">
-  <!-- Moka app icon: the M-eared cat from the launcher's title bar on a dark mocha tile. -->
+  <!-- Moka app icon: the M-eared cat from the launcher's title bar on a dark graphite tile. -->
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b1f1a"/><stop offset="1" stop-color="#140e0c"/>
+      <stop offset="0" stop-color="#24212d"/><stop offset="1" stop-color="#0f0e13"/>
     </linearGradient>
     <mask id="face"><rect x="-10" y="-10" width="84" height="84" fill="#fff"/>
       <path d="M17 42 Q21.5 37.5 26 42 Q21.5 45 17 42Z"/><path d="M38 42 Q42.5 37.5 47 42 Q42.5 45 38 42Z"/>

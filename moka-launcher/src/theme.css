@@ -22,15 +22,15 @@
 :root,
 :root[data-theme="moka"] {
   color-scheme: dark;
-  --bg: #120d0b;
-  --bg-elevated: #1a1310;
-  --surface: #241a16;
-  --surface-hover: #2f231d;
-  --border: #33261f;
-  --border-strong: #54402f;
-  --fg: #f7efe9;
-  --fg-muted: #b9a79a;
-  --fg-subtle: #85736a;
+  --bg: #0f0e13;
+  --bg-elevated: #15141b;
+  --surface: #1d1b24;
+  --surface-hover: #26232f;
+  --border: #2a2733;
+  --border-strong: #423d4f;
+  --fg: #f4f1f7;
+  --fg-muted: #aca6b8;
+  --fg-subtle: #7b7587;
   --accent: #ff5fa2;
   --accent-fg: #1a0610;
   --ok: #5fd38d;
