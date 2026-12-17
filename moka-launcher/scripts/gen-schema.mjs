@@ -57,14 +57,19 @@ export function parseTemplate(text) {
     const kv = /^([a-z0-9_]+)\s*=\s*(.*)$/.exec(line)
     if (kv) {
       const valuesLine = comments.find(c => c.startsWith('Values:')) ?? ''
-      const listed = /^Values:\s*([^.]*)\./.exec(valuesLine)
+      // The list ends at the first ". " that starts a sentence; "1.5" stays whole.
+      const listText = valuesLine.replace(/^Values:\s*/, '').split(/\.\s+(?=[A-Z])/)[0].replace(/\.$/, '')
+      const items = listText.split(',').map(v => v.trim()).filter(Boolean)
+      const span = items.map(v => /^(-?[0-9.]+) to (-?[0-9.]+)$/.exec(v)).find(Boolean)
+      const free = items.some(v => /^an? /.test(v)) // "a folder's path": any text
       entries.push({
         key: kv[1],
         file: 'settings',
         section,
         default: kv[2],
         pattern: null,
-        values: listed ? listed[1].split(',').map(v => v.trim()).filter(Boolean) : null,
+        values: items.length && !span && !free ? items : null,
+        range: span ? [Number(span[1]), Number(span[2])] : null,
         live: /Takes effect at once/.test(valuesLine),
         help: { en: comments.find(c => !c.startsWith('Values:')) ?? '' },
       })

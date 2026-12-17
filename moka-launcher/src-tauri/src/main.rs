@@ -8,6 +8,7 @@ mod diagnostics;
 mod first_run;
 mod hardware;
 mod instance;
+mod lmb_ini;
 mod mods;
 mod pcsetup;
 mod platform;
@@ -317,13 +318,13 @@ fn export_profile(state: State<'_, Launcher>, config: Config, path: PathBuf) -> 
 #[tauri::command]
 fn load_settings(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<Values> {
     let _lock = state.settings_io.lock().unwrap();
-    reply(config::data_dir(&data_dir).and_then(|dir| settings::load(&dir)))
+    reply(config::data_dir(&data_dir).and_then(|dir| lmb_ini::load_settings(&settings::path(&dir))))
 }
 
 #[tauri::command]
 fn save_settings(state: State<'_, Launcher>, data_dir: PathBuf, changes: Values) -> Reply<Values> {
     let _lock = settings_write(&state.settings_io)?;
-    reply(config::data_dir(&data_dir).and_then(|dir| settings::save(&dir, &changes)))
+    reply(config::data_dir(&data_dir).and_then(|dir| lmb_ini::save_settings(&settings::path(&dir), &changes)))
 }
 
 #[tauri::command]
