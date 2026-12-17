@@ -1,6 +1,6 @@
 # Moka launcher: design
 
-Date: 2026-12-17. Status: draft, waiting for Arda's approval.
+Date: 2026-12-17. Status: approved by Arda (2026-12-17); feature list added on his request.
 
 ## Intent
 
@@ -39,9 +39,7 @@ What he dislikes in LMB's launcher:
 - Linux and Proton support.
 - An in-game overlay or menu. Live changes are the engine's F10 menu; the launcher only shows which
   settings it can change.
-- Problem-report ZIPs, Steam shortcuts, HDR calibration. These are LMB launcher extras, added later
-  if wanted.
-- Shader pre-preparation like VODKA's "Prepare Shaders". LMB compiles into `cache-v06` itself.
+- Extras from LMB's launcher are scheduled in "Features from both launchers" below, not dropped.
 
 ## Anti-goals (a failure even if it works)
 
@@ -146,13 +144,49 @@ options appear without hand work. (My call.)
    `data\`, `logs\`).
 3. The update check against VODKA's GitHub releases. Point it at Moka's releases later; keep it off
    until Moka has a GitHub repo.
-4. "Prepare Shaders". Remove it.
+4. "Prepare Shaders". Keep the page and its progress view, but drive LMB's own `larp precompile`
+   subcommand (`apps/larp/src/precompile.rs`, tiers, manifest in the cache folder) instead of VODKA's tool.
 5. Log-reading views (VRAM fit, frame metrics, shader statistics). Adapt them to LMB's
    `logs\play.log.err` lines (`card's own in use X MB of a budget of Y MB`, the `host: N fps` lines),
    or hide them until adapted.
 6. PC checks that are VODKA-only, such as the shader-replace pack check. Remove them or replace them
    with Moka checks (NGX DLL present, driver version).
 7. Name, icon, texts and locales. Change them to Moka, in Turkish and English.
+
+## Features from both launchers (Arda, 2026-12-17: "collect what both do well")
+
+v1 = first usable release. Later = after v1.
+
+From VODKA's launcher (the base):
+
+| Feature | When |
+|---|---|
+| Detailed settings pages with search, defaults, per-setting help | v1 |
+| Graphics presets (reworked into the Custom/preset model) | v1 |
+| VRAM budget and "fits in VRAM?" estimate | v1 |
+| Shader preparation before play, with progress (Arda asked for it) | v1 |
+| Launch/crash diagnosis card and log view | v1 |
+| First-run (one screen: game folder) and quick play | v1 |
+| Saves page (backup/restore) | v1 |
+| Keybinds page | later |
+| Mods page | later |
+| Frame metrics view from the last session | later |
+
+From LMB's launcher (moved into the Moka launcher):
+
+| Feature | Where in LMB | When |
+|---|---|---|
+| CPU binary choice (`larp-znver5.exe` on Zen 5) | `launch.ps1` | v1 (kept by calling it) |
+| Memory mode (Auto / Low RAM) | Graphics → Advanced | v1 |
+| NVIDIA driver profile: Smooth Motion, Reflex, low latency, vsync, power mode, shader heap and storage | NVIDIA section | v1 |
+| Reflex 2 frame warp (NGX) and MFG unlocker switches | NVIDIA / Graphics | v1 |
+| In-game menu style (quick pink overlay / classic) | Controls | v1 |
+| DLSS DLL version picker | `dlssversions.ps1` | later |
+| Display & HDR, HDR calibration from F11 captures | Display & HDR | later |
+| Native DualSense / adaptive triggers options | Controls | later |
+| Desktop shortcut | Help & Tools | later |
+| Steam shortcut / account | Help & Tools | later |
+| Problem report ZIP with privacy checks | Help & Tools | later |
 
 ## Left to the builder
 
