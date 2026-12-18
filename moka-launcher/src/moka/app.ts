@@ -119,6 +119,8 @@ const ui = {
   view: null as View | null,
   query: '',
   notice: '',
+  /** The last update check: what GitHub answered; null until the button is pressed. */
+  update: null as { current: string; latest: string | null; url: string | null; newer: boolean } | null,
   shaders: { running: false, done: 0, total: 0, text: '' },
   choice: null as { entry: Entry; value: string | null } | null,
   session: null as Session | null,
@@ -327,6 +329,12 @@ async function loadGame() {
 async function collectDiagnostics() {
   const path = await call<string>('moka_diagnostics', { installDir: ui.installDir })
   if (path) ui.notice = tx('logZipDone', path)
+  render()
+}
+
+async function checkUpdate() {
+  const answer = await call<NonNullable<typeof ui.update>>('moka_update_check', {})
+  if (answer) ui.update = answer
   render()
 }
 
@@ -857,6 +865,12 @@ function langOptions(): string {
   return auto + LANGS.map(l => `<option value="${l.id}"${ui.langChoice === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')
 }
 
+function updateLine(): string {
+  const u = ui.update
+  if (!u) return ''
+  return `<p class="moka-hint">${u.newer ? tx('updatesNew', u.latest ?? '') : tx('updatesNone', u.current)}</p>`
+}
+
 function lookHtml(): string {
   const cards = THEMES.map(th => {
     const [bg, surface, accent] = th.swatch
@@ -880,7 +894,10 @@ function lookHtml(): string {
     <section class="moka-card"><h3>${tx('scale')}</h3><p class="moka-hint">${tx('scaleHint')}</p>
       <div class="moka-segment">${scales}</div></section>
     <section class="moka-card"><h3>${tx('shortcut')}</h3><p class="moka-hint">${tx('shortcutHint')}</p>
-      <div class="moka-actions"><button data-act="shortcut">${tx('shortcutMake')}</button></div></section>`
+      <div class="moka-actions"><button data-act="shortcut">${tx('shortcutMake')}</button></div></section>
+    <section class="moka-card"><h3>${tx('updates')}</h3><p class="moka-hint">${tx('updatesHint', ui.update?.current ?? '0.1.0')}</p>
+      ${updateLine()}
+      <div class="moka-actions"><button data-act="update-check">${tx('updatesCheck')}</button>${ui.update?.newer ? `<button data-act="update-open">${tx('updatesOpen')}</button>` : ''}</div></section>`
 }
 
 function crashHtml(): string {
@@ -1187,6 +1204,8 @@ document.addEventListener('click', event => {
   if (act === 'log-refresh') void loadLog().then(render)
   if (act === 'log-zip') void collectDiagnostics()
   if (act === 'shortcut') void makeShortcut()
+  if (act === 'update-check') void checkUpdate()
+  if (act === 'update-open' && ui.update?.url) void call('moka_open_release', { url: ui.update.url })
   if (target.dataset.restore) void restoreBackup(target.dataset.restore)
   if (act === 'shaders-essential') void prepareShaders('essential')
   if (act === 'shaders-full') void prepareShaders('full')
