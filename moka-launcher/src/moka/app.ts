@@ -323,6 +323,13 @@ async function loadGame() {
   render()
 }
 
+/** `larp zip-logs` through the launcher: logs and settings in one zip, Windows user name removed. */
+async function collectDiagnostics() {
+  const path = await call<string>('moka_diagnostics', { installDir: ui.installDir })
+  if (path) ui.notice = tx('logZipDone', path)
+  render()
+}
+
 async function stop() {
   if (ui.stopping) return
   ui.stopping = true
@@ -833,7 +840,9 @@ function importHtml(): string {
 
 function logHtml(): string {
   return `<section class="moka-card"><h3>${tx('logPage')}</h3><p class="moka-hint">${tx('logHint')}</p>
-    <div class="moka-actions"><button data-act="log-refresh">${icons.refresh}${tx('refresh')}</button></div></section>
+    <div class="moka-actions"><button data-act="log-refresh">${icons.refresh}${tx('refresh')}</button>
+      <button data-act="log-zip">${icons.folder}${tx('logZip')}</button>
+      <button data-open-folder="logs">${icons.folder}${tx('logFolder')}</button></div></section>
     <pre class="moka-log">${esc(ui.log.join('\n'))}</pre>`
 }
 
@@ -1168,6 +1177,7 @@ document.addEventListener('click', event => {
     render()
   }
   if (act === 'log-refresh') void loadLog().then(render)
+  if (act === 'log-zip') void collectDiagnostics()
   if (target.dataset.restore) void restoreBackup(target.dataset.restore)
   if (act === 'shaders-essential') void prepareShaders('essential')
   if (act === 'shaders-full') void prepareShaders('full')

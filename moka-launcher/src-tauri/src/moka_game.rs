@@ -148,6 +148,44 @@ fn taskkill(force: bool) {
     let _ = command.output();
 }
 
+/// Runs `larp zip-logs` (logs and settings in one zip, the Windows user name removed) and shows the
+/// zip in Explorer. Returns the zip's path.
+#[tauri::command]
+pub async fn moka_diagnostics(install_dir: PathBuf) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || diagnostics(&install_dir))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn diagnostics(install: &Path) -> Result<String, String> {
+    let exe = install.join("bin").join("larp.exe");
+    if !exe.is_file() {
+        return Err(format!("{} not found", exe.display()));
+    }
+    let mut command = std::process::Command::new(&exe);
+    command.arg("zip-logs").current_dir(install);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000);
+    }
+    let out = command.output().map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let path = zip_path(&text).ok_or_else(|| format!("larp zip-logs made no zip: {}", text.trim()))?;
+    let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{path}")).spawn();
+    Ok(path)
+}
+
+/// The zip's path from `larp zip-logs` output: "Logs zipped (12 KB, ...): C:\\...\\larp-logs-1.zip".
+fn zip_path(stdout: &str) -> Option<String> {
+    stdout
+        .lines()
+        .rev()
+        .find_map(|l| l.split_once("Logs zipped ("))
+        .and_then(|(_, rest)| rest.split_once("): "))
+        .map(|(_, path)| path.trim().to_string())
+}
+
 #[tauri::command]
 pub fn moka_game_status(install_dir: PathBuf) -> Status {
     status(&install_dir, &crate::moka_launch::System::default())
@@ -184,6 +222,13 @@ fn stop(install: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn zip_path_is_the_path_larp_zip_logs_prints() {
+        let out = "in the zip: logs/play.log\nLogs zipped (12 KB, Windows username stripped): C:\\Games\\Moka-0.1\\logs\\larp-logs-1.zip\n";
+        assert_eq!(zip_path(out).as_deref(), Some("C:\\Games\\Moka-0.1\\logs\\larp-logs-1.zip"));
+        assert_eq!(zip_path("No log files found yet.\n"), None);
+    }
+
     use super::*;
 
     #[test]

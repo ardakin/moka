@@ -45,6 +45,7 @@ fn main() {
             moka_mods::moka_mods_open,
             moka_game::moka_game_status,
             moka_game::moka_stop,
+            moka_game::moka_diagnostics,
             moka_bindings::moka_bindings_get,
             moka_bindings::moka_bindings_set,
             moka_save_import::moka_saves_sources,
