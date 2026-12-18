@@ -693,4 +693,17 @@ mod tests {
             println!("{:14} {:9?} missing={:?} mismatched={:?}", s.id, s.status, s.missing, s.mismatched);
         }
     }
+
+    /// One real download of a small package into MOKA_TEST_BIN (never a real install):
+    /// `MOKA_TEST_BIN=<empty folder> cargo test --release real_download -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn real_download_sdl() {
+        let bin = PathBuf::from(std::env::var("MOKA_TEST_BIN").expect("set MOKA_TEST_BIN"));
+        fs::create_dir_all(&bin).unwrap();
+        install(&|id, msg, bytes, total| println!("  [{id}] {msg} {bytes}/{total:?}"), &bin, Some("sdl")).unwrap();
+        let s = status(&bin, lookup("sdl").unwrap());
+        println!("after: {:?} missing={:?} mismatched={:?}", s.status, s.missing, s.mismatched);
+        assert_eq!(s.status, State::Verified);
+    }
 }
