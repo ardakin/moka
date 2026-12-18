@@ -37,7 +37,7 @@ import { estimateFit } from './fit'
 import { type Row, GROUPS, ROWS, conflicts, keyToken, mouseToken, padDoes, rowKeys, rowLines } from './keybinds'
 import { type ImportPreview, type SaveSource, importCounts, savedAt } from './saveimport'
 import { type GameStatus, crashReport, hexCode, showCrash } from './game'
-import { type Facts, type ModFile, type Runtime, type SystemCheck, gib, modGroups, problemCount } from './system'
+import { type Facts, type ModFile, type Runtime, type RuntimePackage, type SystemCheck, gib, modGroups, problemCount } from './system'
 
 const schema = schemaJson as Entry[]
 
@@ -134,6 +134,9 @@ const ui = {
   /** The System page: the PC, its recommendations and the runtimes; null until read. */
   system: null as { facts: Facts; checks: SystemCheck[] } | null,
   runtimes: [] as Runtime[],
+  /** The runtime packages the launcher can download; pkgBusy is the id being installed, or 'all'. */
+  pkgs: [] as RuntimePackage[],
+  pkgBusy: '',
   systemBusy: false,
   showPassed: false,
   mods: { folders: [] as string[], mods: [] as ModFile[] },
@@ -338,6 +341,25 @@ async function checkUpdate() {
   render()
 }
 
+/** Installs one runtime package (by id), or every missing core package (null), after the user agreed. */
+async function installPackages(id: string | null) {
+  if (ui.pkgBusy) return
+  const chosen = id ? ui.pkgs.filter(p => p.id === id) : ui.pkgs.filter(p => !p.optional && p.status === 'missing')
+  if (!chosen.length) return
+  const hosts = [...new Set(chosen.map(p => p.from))].join(', ')
+  const intro = id ? tx('pkgConfirmOne', chosen[0].title) : tx('pkgConfirmAll')
+  const replaces = chosen.some(p => p.status === 'installed') ? `\n\n${tx('pkgReplaceWarn')}` : ''
+  if (!window.confirm(`${intro}\n\n${tx('pkgSources', hosts)}\n\n${tx('pkgSafe')}${replaces}`)) return
+  ui.pkgBusy = id ?? 'all'
+  render()
+  const done = await call<null>('moka_runtime_install', { installDir: ui.installDir, id })
+  ui.pkgBusy = ''
+  if (ui.notice === '') ui.notice = id ? tx('pkgDone', chosen[0].title) : tx('pkgAllDone')
+  ui.system = null
+  void loadSystem()
+  if (done === null && !ui.notice) render()
+}
+
 async function makeShortcut() {
   const path = await call<string>('moka_desktop_shortcut', {})
   if (path) ui.notice = tx('shortcutDone', path)
@@ -382,15 +404,17 @@ async function loadSystem() {
   ui.systemBusy = true
   render()
   try {
-    const [system, runtimes] = await Promise.all([
+    const [system, runtimes, pkgs] = await Promise.all([
       invoke<typeof ui.system>('moka_system', { installDir: ui.installDir }),
       invoke<Runtime[]>('moka_runtimes', { installDir: ui.installDir }).catch(error => {
         ui.notice = errorText(error)
         return [] as Runtime[]
       }),
+      invoke<RuntimePackage[]>('moka_runtime_packages', { installDir: ui.installDir }).catch(() => [] as RuntimePackage[]),
     ])
     ui.system = system
     ui.runtimes = runtimes
+    ui.pkgs = pkgs
   } catch (error) {
     ui.notice = errorText(error)
   } finally {
@@ -649,6 +673,13 @@ void listen<ShaderEvent>('moka-shaders', ({ payload }) => {
   })
 })
 
+void listen<{ id: string; message: string; bytes: number; total: number | null }>('moka-runtime-progress', ({ payload }) => {
+  const el = document.querySelector<HTMLElement>(`[data-pkg-progress="${payload.id}"]`)
+  if (!el) return
+  const pct = payload.total ? ` ${Math.min(100, Math.round((payload.bytes / payload.total) * 100))}%` : ''
+  el.textContent = `· ${payload.message}${pct}`
+})
+
 // ---- drawing ----
 
 function controlHtml(e: Entry): string {
@@ -733,6 +764,22 @@ function checksHtml(): string {
   return `<section class="moka-card"><h3>${tx('checks')}</h3><ul class="moka-checks">${rows}</ul></section>`
 }
 
+function packagesHtml(): string {
+  if (!ui.pkgs.length) return ''
+  const core = ui.pkgs.filter(p => !p.optional && p.status === 'missing').length
+  const row = (p: RuntimePackage) => `<div class="moka-sys-row">
+      <i class="moka-dot ${p.status === 'verified' ? 'ok' : 'warn'}"></i>
+      <div class="moka-row-text"><div class="moka-row-label">${esc(p.title)}${p.optional ? `<span class="moka-badge">${tx('pkgOptional')}</span>` : ''}</div>
+        <div class="moka-row-help">${esc(p.detail)} · <bdi>${esc(tx('pkgFrom', p.from))}</bdi> <span class="moka-pkg-progress" data-pkg-progress="${esc(p.id)}"></span></div></div>
+      <span class="moka-sys-status ${p.status === 'verified' ? '' : p.status === 'missing' ? 'missing' : 'changed'}">${tx(p.status === 'verified' ? 'pkgVerified' : p.status === 'missing' ? 'pkgMissing' : 'pkgInstalled')}</span>
+      ${p.status === 'verified' ? '' : `<button data-pkg-install="${esc(p.id)}"${ui.pkgBusy ? ' disabled' : ''}>${tx(p.status === 'missing' ? 'pkgInstall' : 'pkgReplace')}</button>`}
+    </div>`
+  return `<h3 class="moka-group">${tx('pkgTitle')} <span class="moka-sys-count">${ui.pkgs.filter(p => p.status === 'verified').length}/${ui.pkgs.length}</span></h3>
+    <p class="moka-hint">${tx('pkgHint')}</p>
+    <div class="moka-actions"><button data-act="pkg-all"${ui.pkgBusy || !core ? ' disabled' : ''}>${tx('pkgAll')}</button></div>
+    ${ui.pkgs.map(row).join('')}`
+}
+
 function systemHtml(): string {
   const sys = ui.system
   if (!sys) return `<p class="moka-hint">${ui.systemBusy ? '…' : tx('setupHint')}</p>`
@@ -774,6 +821,7 @@ function systemHtml(): string {
     <h3 class="moka-group">${tx('runtimes')} <span class="moka-sys-count">${verified}/${ui.runtimes.length}</span></h3>
     <p class="moka-hint">${tx('runtimesHint')}</p>
     ${ui.runtimes.map(runtimeRow).join('')}
+    ${packagesHtml()}
     <h3 class="moka-group">${tx('nvTitle')}</h3>
     <section class="moka-card"><p class="moka-hint">${tx('nvHint')}</p>
       <div class="moka-actions"><button data-act="nv-write">${icons.shield}${tx('nvWrite')}</button></div></section>`
@@ -1204,6 +1252,8 @@ document.addEventListener('click', event => {
   if (act === 'log-refresh') void loadLog().then(render)
   if (act === 'log-zip') void collectDiagnostics()
   if (act === 'shortcut') void makeShortcut()
+  if (act === 'pkg-all') void installPackages(null)
+  if (target.dataset.pkgInstall) void installPackages(target.dataset.pkgInstall)
   if (act === 'update-check') void checkUpdate()
   if (act === 'update-open' && ui.update?.url) void call('moka_open_release', { url: ui.update.url })
   if (target.dataset.restore) void restoreBackup(target.dataset.restore)

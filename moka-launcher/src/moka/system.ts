@@ -30,6 +30,20 @@ export interface Runtime {
   folder: string
 }
 
+/** A runtime package the launcher can download (the pinned build of DLSS, Streamline, FSR, XeSS...). */
+export interface RuntimePackage {
+  id: string
+  title: string
+  detail: string
+  folder: string
+  status: 'verified' | 'installed' | 'missing'
+  missing: string[]
+  mismatched: string[]
+  /** The host the files come from. */
+  from: string
+  optional: boolean
+}
+
 export interface ModFile {
   name: string
   path: string

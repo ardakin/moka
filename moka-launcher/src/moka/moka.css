@@ -434,3 +434,4 @@ code, .moka-log { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospa
 .moka-import-preview .moka-hw span + strong + span { font-size: 12px; }
 .moka-main button.moka-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .moka-main button.moka-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.moka-pkg-progress { color: var(--accent, inherit); }

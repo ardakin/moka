@@ -14,6 +14,7 @@ mod moka_system;
 mod moka_mods;
 mod moka_game;
 mod moka_bindings;
+mod moka_runtimes;
 mod moka_save_import;
 mod moka_shortcut;
 mod moka_update;
@@ -51,6 +52,8 @@ fn main() {
             moka_checks::moka_gpu_vram_mb,
             moka_system::moka_system,
             moka_system::moka_runtimes,
+            moka_runtimes::moka_runtime_packages,
+            moka_runtimes::moka_runtime_install,
             moka_system::moka_system_fix,
             moka_system::moka_nv_profile_write,
             moka_system::moka_open_folder,
