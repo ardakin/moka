@@ -167,6 +167,9 @@ def main():
     shutil.copy2(MOKA / "options.ini", dest / "options.ini")
     print(f"[{a.label}] {summarise(rows)}")
     print("log archived in", dest)
+    # the game autosaves during a run: put the baseline back so the saves menu never shows a run's autosave
+    reset_save()
+    print("saves put back to the baseline")
 
 
 if __name__ == "__main__":
