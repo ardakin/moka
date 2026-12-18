@@ -15,6 +15,8 @@ mod moka_mods;
 mod moka_game;
 mod moka_bindings;
 mod moka_save_import;
+mod moka_shortcut;
+mod moka_window;
 
 use tauri::Manager;
 
@@ -27,6 +29,17 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            moka_window::restore(app.handle());
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                if let Some(main) = window.app_handle().get_webview_window(window.label()) {
+                    moka_window::remember(&main);
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             moka_install::moka_inspect_install,
             moka_install::moka_own_install,
@@ -46,6 +59,7 @@ fn main() {
             moka_game::moka_game_status,
             moka_game::moka_stop,
             moka_game::moka_diagnostics,
+            moka_shortcut::moka_desktop_shortcut,
             moka_bindings::moka_bindings_get,
             moka_bindings::moka_bindings_set,
             moka_save_import::moka_saves_sources,

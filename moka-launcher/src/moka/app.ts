@@ -330,6 +330,12 @@ async function collectDiagnostics() {
   render()
 }
 
+async function makeShortcut() {
+  const path = await call<string>('moka_desktop_shortcut', {})
+  if (path) ui.notice = tx('shortcutDone', path)
+  render()
+}
+
 async function stop() {
   if (ui.stopping) return
   ui.stopping = true
@@ -872,7 +878,9 @@ function lookHtml(): string {
     <section class="moka-card"><h3>${tx('theme')}</h3><p class="moka-hint">${tx('themeHint')}</p>
       <div class="moka-themes">${cards}</div></section>
     <section class="moka-card"><h3>${tx('scale')}</h3><p class="moka-hint">${tx('scaleHint')}</p>
-      <div class="moka-segment">${scales}</div></section>`
+      <div class="moka-segment">${scales}</div></section>
+    <section class="moka-card"><h3>${tx('shortcut')}</h3><p class="moka-hint">${tx('shortcutHint')}</p>
+      <div class="moka-actions"><button data-act="shortcut">${tx('shortcutMake')}</button></div></section>`
 }
 
 function crashHtml(): string {
@@ -1178,6 +1186,7 @@ document.addEventListener('click', event => {
   }
   if (act === 'log-refresh') void loadLog().then(render)
   if (act === 'log-zip') void collectDiagnostics()
+  if (act === 'shortcut') void makeShortcut()
   if (target.dataset.restore) void restoreBackup(target.dataset.restore)
   if (act === 'shaders-essential') void prepareShaders('essential')
   if (act === 'shaders-full') void prepareShaders('full')
